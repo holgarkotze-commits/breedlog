@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { annualConformance, fixture } from "../helpers/paytoday-fixture";
 import { simulatorAtomicity } from "../helpers/paytoday-simulator-concurrency";
+import { verifyBillingEventReplay } from "../helpers/billing-event-replay";
 
 test("isolated PostgreSQL annual payment persistence, concurrency and atomic fault retry", async t => {
   if (process.env.CI !== "true" || process.env.BREEDLOG_ISOLATED_SQL_CERT !== "1") {
@@ -19,6 +20,8 @@ test("isolated PostgreSQL annual payment persistence, concurrency and atomic fau
     // Exercise the actual prepared migration ONLY on a disposable test database.
     await pool.query(readFileSync("migrations/0001_paytoday_annual_candidate.sql", "utf8"));
     const { DatabaseStorage } = await import("../../server/storage");
+    await t.test("simulator checkout fits SQL and replays without extra writes", () =>
+      verifyBillingEventReplay(new DatabaseStorage()));
     // Hold settlement on an independent pool while simulator uses DatabaseStorage's pool.
     const { default: pg } = await import("pg");
     const settlementPool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2 });

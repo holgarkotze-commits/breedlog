@@ -90,14 +90,24 @@ test("PostgreSQL animal limits serialize all registration and reactivation paths
       assert.equal(await storedCount(user), 30);
     });
 
-    await t.test("concurrent inactive registrations still count towards the unchanged original-registration limit", async () => {
+    await t.test("history never uses a slot, even at capacity, and culling releases exactly one", async () => {
       const user = await account("inactive");
-      await seed(user, 29);
+      await seed(user, 30);
       const results = await Promise.all(Array.from({ length: 10 }, (_, i) =>
         request(user, "/api/animals", { tagId: `CULLED-${i}`, sex: "ewe", status: "culled" })));
-      assert.equal(results.filter(r => r.status === 201).length, 1);
-      assert.ok(results.filter(r => r.status !== 201).every(r => r.status === 403 && r.body.code === "ACTIVE_ANIMAL_LIMIT_REACHED"));
-      assert.equal(await storedCount(user), 30);
+      assert.ok(results.every(r => r.status === 201));
+      assert.equal(await storedCount(user), 40);
+      const [active] = await storage.getAnimals(user, { status: "active" });
+      assert.equal((await request(user, `/api/animals/${active.id}`, { status: "culled" }, "PUT")).status, 200);
+      const contenders = await Promise.all([
+        request(user, "/api/animals", { tagId: "REPLACEMENT", sex: "ewe" }),
+        request(user, `/api/animals/${results[0].body.id}`, { status: "active" }, "PUT"),
+      ]);
+      assert.equal(contenders.filter(r => r.status === 201 || r.status === 200).length, 1);
+      assert.equal(contenders.find(r => r.status === 403)?.body.code, "ACTIVE_ANIMAL_LIMIT_REACHED");
+      assert.equal(await storedCount(user, true), 30);
+      assert.equal((await storage.getAnimal(user, active.id))?.status, "culled");
+      assert.equal(await storedCount(user), contenders[0].status === 201 ? 41 : 40);
     });
 
     await t.test("reactivation re-reads status under the account lock and cannot exceed 30 active", async () => {

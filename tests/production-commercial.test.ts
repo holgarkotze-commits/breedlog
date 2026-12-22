@@ -45,7 +45,7 @@ test("locked commercial catalogue exposes exactly Free and Premium plans", () =>
   assert.equal(BREEDLOG_PLANS.premium.limits.batchPdfExportsPerMonth, 50);
 });
 
-test("Free accounts are server-limited to 30 original registrations", async () => {
+test("Free accounts are server-limited to 30 active animals", async () => {
   const userId = "commercial-free-limit";
   await storage.clearAllData(userId);
   for (let i = 1; i <= 30; i++) {
@@ -85,7 +85,7 @@ test("Premium billing events unlock unlimited active animals and are idempotent"
   assert.equal((await storage.getAnimals(userId, { status: "active" })).length, 35);
 });
 
-test("downgrade keeps first 30 originally added animals visible without deleting later animals", async () => {
+test("downgrade keeps first 30 active animals in registration order visible without deleting later animals", async () => {
   const userId = "commercial-downgrade-projection";
   await storage.clearAllData(userId);
   await applyBillingEvent(storage, {
