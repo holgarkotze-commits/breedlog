@@ -279,13 +279,22 @@ class SyncManager {
     let failedCount = 0; // Permanent failures (4xx)
     let retryableCount = 0; // Network/server errors (5xx, timeout)
 
+    // Never send a later parent edit past a failed sale of the same animal.
+    const failedAnimalUpdates = new Set<number>();
     for (const item of pendingItems) {
+      const animalId = item.entity === 'animals' && item.action === 'update'
+        ? (item.data as { id?: number }).id : undefined;
+      if (animalId !== undefined && failedAnimalUpdates.has(animalId)) {
+        retryableCount++;
+        continue;
+      }
       try {
         await putInStore('syncQueue', { ...item, syncStatus: 'syncing' });
         await this.processSyncItem(item);
         await markSynced(item.id);
         successCount++;
       } catch (error) {
+        if (animalId !== undefined) failedAnimalUpdates.add(animalId);
         console.error(`[SyncManager] Failed to sync item ${item.id}:`, error);
         
         // Classify the error

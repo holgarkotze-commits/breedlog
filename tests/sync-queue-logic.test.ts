@@ -111,3 +111,22 @@ test('editing a pending sale keeps it ahead of the replacement queued after it',
   assert.equal(merged.upsertExisting?.timestamp, sale.timestamp);
   assert.deepEqual(merged.upsertExisting?.data, { id: 1, status: 'sold', notes: 'Sale confirmed' });
 });
+
+for (const parent of ['damId', 'sireId']) {
+  test('keep the original sale when a later ' + parent + ' depends on an offline replacement', () => {
+    const sale = makeItem({ id: 'sale', data: { id: 1, status: 'Sold', notes: 'original' }, timestamp: 100 });
+    const next = makeItem({ action: 'create', tempId: -2, data: { id: -2 }, timestamp: 200 });
+    const link = makeItem({ id: 'link', data: { id: 1, [parent]: -2 }, timestamp: 300 });
+    const separate = mergePendingSyncItems([sale, next], link);
+    assert.deepEqual(separate, { deleteIds: [], skipInsert: false });
+    for (const patch of [{ notes: 'edited' }, { [parent]: null }]) {
+      const updated = mergePendingSyncItems([sale, next, link], {
+        action: 'update', entity: 'animals', data: { id: 1, ...patch },
+      });
+      assert.deepEqual(updated.deleteIds, []);
+      assert.equal(updated.upsertExisting?.id, 'link');
+      assert.deepEqual(updated.upsertExisting?.data, { id: 1, [parent]: -2, ...patch });
+      assert.ok(updated.upsertExisting!.timestamp > next.timestamp);
+    }
+  });
+}

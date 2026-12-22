@@ -1,3 +1,4 @@
+import { countsAsActive } from "@shared/animal-status";
 import { authorizeExport } from "@/lib/export-access";
 import { useState, useRef, useEffect, useMemo, lazy, Suspense } from "react";
 import { Layout } from "@/components/Layout";
@@ -567,7 +568,7 @@ export default function Animals() {
     } else if (statusFilter === "active") {
       if (animal.status !== "active") return false;
     } else if (statusFilter === "archived") {
-      if (!["sold", "dead", "culled"].includes(animal.status || "")) return false;
+      if (countsAsActive(animal.status)) return false;
     } else {
       if (animal.status !== statusFilter) return false;
     }

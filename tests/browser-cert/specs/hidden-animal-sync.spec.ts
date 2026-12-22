@@ -239,3 +239,98 @@ test('snapshots retain unsynced animals and apply edits to the mapped server rec
     { id: 2, tagId: 'SYNCED', notes: 'queued update' },
   ]);
 });
+
+test('a full Free herd syncs the sale, replacement and later parent edit in order', async ({ browser, baseURL }) => {
+  if (!baseURL || !/^http:\/\/(127\.0\.0\.1|localhost):/.test(baseURL)) throw new Error('Local acceptance only');
+  const user = 'replacement-' + crypto.randomUUID();
+  const context = await browser.newContext({
+    extraHTTPHeaders: { 'x-test-user-id': user, 'x-test-device-id': 'replacement-device' },
+    serviceWorkers: 'block',
+  });
+  try {
+    const post = async (path: string, data: object) => {
+      const response = await context.request.post(baseURL + path, { data });
+      expect(response.ok(), path).toBeTruthy();
+      return response.json();
+    };
+    const checkout = await post('/api/billing/checkout-session', { productCode: 'premium_monthly' });
+    await post('/api/billing/test/checkout/' + checkout.sessionId + '/complete', {});
+    const sold = await post('/api/animals', { tagId: 'SALE', sex: 'ewe' });
+    for (let i = 1; i < 30; i++) await post('/api/animals', { tagId: 'HERD-' + i, sex: 'ewe' });
+    await post('/api/billing/test/simulate', { eventType: 'subscription.refunded' });
+    const blocked = await context.request.post(baseURL + '/api/animals', { data: { tagId: 'OVER', sex: 'ram' } });
+    expect(blocked.status()).toBe(403);
+    const page = await context.newPage();
+    await page.goto(baseURL + '/auth/login');
+    await page.evaluate(async owner => {
+      const db = await import(/* @vite-ignore */ '/src/lib/indexeddb.ts');
+      await db.setCurrentUserId(owner);
+      await import(/* @vite-ignore */ '/src/lib/sync-manager.ts');
+    }, user);
+    await context.setOffline(true);
+    await page.evaluate(async id => {
+      const db = await import(/* @vite-ignore */ '/src/lib/indexeddb.ts');
+      const edit = (patch: object) => db.addToSyncQueue({ entity: 'animals', action: 'update', data: { id, ...patch } });
+      await edit({ status: 'sold' });
+      const data = { tagId: 'REPLACEMENT', sex: 'ram' };
+      await db.savePendingAnimal({ id: -81, ...data }, {
+        entity: 'animals', action: 'create', tempId: -81, data, operationId: crypto.randomUUID(),
+      });
+      await edit({ sireId: -81 });
+      await edit({ notes: 'Keep this edit' });
+    }, sold.id);
+    await context.setOffline(false);
+    await expect.poll(() => page.evaluate(async () => {
+      const db = await import(/* @vite-ignore */ '/src/lib/indexeddb.ts');
+      return (await db.getPendingSyncItems()).length;
+    }), { timeout: 15_000 }).toBe(0);
+    const rows = await (await context.request.get(baseURL + '/api/animals')).json();
+    expect(rows.filter((row: any) => row.status === 'active')).toHaveLength(30);
+    const replacements = rows.filter((row: any) => row.tagId === 'REPLACEMENT');
+    expect(replacements).toHaveLength(1);
+    expect(rows.find((row: any) => row.id === sold.id)).toMatchObject({
+      status: 'sold', sireId: replacements[0].id, notes: 'Keep this edit',
+    });
+  } finally { await context.close(); }
+});
+
+test.describe('Historical animal display', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('legacy animal status casing and removed history use the correct herd filters', async ({ page, baseURL }) => {
+    if (!baseURL || !/^http:\/\/(127\.0\.0\.1|localhost):/.test(baseURL)) throw new Error('Local acceptance only');
+    page.setDefaultTimeout(20_000);
+    const account = await page.request.post(baseURL + '/api/auth/register', {
+      data: { email: 'history-' + crypto.randomUUID() + '@example.test', password: 'Local-history-acceptance-password', acceptedTerms: true },
+    });
+    expect(account.ok()).toBeTruthy();
+    for (const tagId of ['OLD-ACTIVE', 'OLD-REMOVED']) {
+      const response = await page.request.post(baseURL + '/api/animals', { data: { tagId, sex: 'ewe' } });
+      expect(response.ok()).toBeTruthy();
+    }
+    // Reproduce pre-normalization rows without rewriting existing farmer data.
+    let fixtureReads = 0;
+    await page.route('**/api/animals*', async route => {
+      if (new URL(route.request().url()).pathname !== '/api/animals') return route.continue();
+      const response = await route.fetch();
+      const rows = await response.json();
+      fixtureReads++;
+      await route.fulfill({ response, json: rows.map((row: any) => ({
+        ...row, status: row.tagId === 'OLD-ACTIVE' ? ' Active ' : 'Removed',
+      })) });
+    });
+    await page.goto(baseURL + '/animals');
+    await page.getByTestId('ribbon-total-herd').click();
+    await page.getByTestId('button-view-thumbnail').click();
+    const active = page.getByText('OLD-ACTIVE', { exact: true });
+    const removed = page.getByText('OLD-REMOVED', { exact: true });
+    await expect(active).toBeVisible();
+    expect(fixtureReads).toBeGreaterThan(0);
+    await expect(removed).toHaveCount(0);
+    await page.getByTestId('select-status-filter').click();
+    await page.getByRole('option', { name: 'Archived', exact: true }).click();
+    await expect(removed).toBeVisible();
+    await expect(active).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath('legacy-archive.png') });
+  });
+});
