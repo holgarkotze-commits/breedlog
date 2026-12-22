@@ -1,3 +1,4 @@
+import { normalizeAnimalStatus } from "@shared/animal-status";
 import { db, pool } from "./db";
 import { memoryPaymentTransact, sqlPaymentTransact } from "./paytoday-store";
 import type { PaymentTransact } from "./paytoday-types";
@@ -350,7 +351,7 @@ export class DatabaseStorage implements IStorage {
     let conditions = [eq(animals.userId, userId)];
     
     if (filters?.status) {
-      conditions.push(eq(animals.status, filters.status));
+      conditions.push(sql`coalesce(nullif(lower(btrim(${animals.status}, E' \\t\\n\\r')), ''), 'active') = ${normalizeAnimalStatus(filters.status)}`);
     }
 
     if (filters?.sex) {
@@ -1526,7 +1527,7 @@ export class InMemoryStorage implements IStorage {
 
   async getAnimals(userId: string, filters?: { search?: string; status?: string; sex?: string }): Promise<Animal[]> {
     let list = [...this.animals.values()].filter(a => a.userId === userId);
-    if (filters?.status) list = list.filter(a => a.status === filters.status);
+    if (filters?.status) list = list.filter(a => normalizeAnimalStatus(a.status) === normalizeAnimalStatus(filters.status));
     if (filters?.sex) list = list.filter(a => a.sex === filters.sex);
     if (filters?.search) {
       const s = filters.search.toLowerCase();

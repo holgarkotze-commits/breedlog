@@ -1,3 +1,4 @@
+import { normalizeAnimalStatus } from "./animal-status";
 import type { Animal } from "@shared/schema";
 
 export const LAMB_STAGE_ORDER = [
@@ -62,7 +63,7 @@ function isAdmitted(a: Animal) {
 }
 
 export function isArchivedLambState(a: Animal): boolean {
-  const status = (a.status || "").toLowerCase();
+  const status = normalizeAnimalStatus(a.status);
   const ls = (a.lambStatus || "").toLowerCase();
   return Boolean(a.cullConfirmed) || ARCHIVE_STATUSES.has(status) || ["culled", "sold", "deceased", "dead"].includes(ls);
 }

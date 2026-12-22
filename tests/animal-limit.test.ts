@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { InMemoryStorage } from "../server/storage";
-import { createAnimalWithinLimit, updateAnimalWithinLimit, EntitlementDeniedError, setInternalTestEntitlement } from "../server/commercial";
+import { projectDowngradedAnimalVisibility, createAnimalWithinLimit, updateAnimalWithinLimit, EntitlementDeniedError, setInternalTestEntitlement } from "../server/commercial";
 
 test("parallel Free creates retain all history and exactly 30 active animals", async () => {
   const store = new InMemoryStorage(), account = "parallel-free";
@@ -58,4 +58,13 @@ test("a sale frees one slot and its record survives replacement and failed react
   }
   assert.equal((await store.getAnimal(account, original.id))?.status, "sold");
   assert.equal((await store.getAnimals(account)).length, 31);
+});
+
+test("pre-existing mixed-case history stays visible on both sides of the active cutoff", () => {
+  const statuses = [" Sold ", "CuLlEd", "REMOVED", ...Array(32).fill("Active"), " SOLD "];
+  const animals = statuses.map((status, id) => ({ status, id }));
+  const result = projectDowngradedAnimalVisibility([...animals].reverse());
+  assert.deepEqual(result.hidden.map(a => a.id), [34, 33]);
+  assert.equal(result.visible.length, 34);
+  assert.equal(animals[0].status, " Sold ");
 });

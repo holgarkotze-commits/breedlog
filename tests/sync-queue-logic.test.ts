@@ -101,3 +101,13 @@ test('mergePendingSyncItems cancels pending create when same temp animal is dele
   assert.equal(result.skipInsert, true);
   assert.deepEqual(result.deleteIds.sort(), ['c1', 'u1']);
 });
+
+test('editing a pending sale keeps it ahead of the replacement queued after it', () => {
+  const sale = makeItem({ data: { id: 1, status: 'sold' }, timestamp: 100 });
+  const next = makeItem({ action: 'create', tempId: -2, data: { id: -2 }, timestamp: 200 });
+  const merged = mergePendingSyncItems([sale, next], {
+    action: 'update', entity: 'animals', data: { id: 1, notes: 'Sale confirmed' },
+  });
+  assert.equal(merged.upsertExisting?.timestamp, sale.timestamp);
+  assert.deepEqual(merged.upsertExisting?.data, { id: 1, status: 'sold', notes: 'Sale confirmed' });
+});

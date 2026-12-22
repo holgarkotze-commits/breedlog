@@ -1,3 +1,5 @@
+import { countsAsActive } from "@shared/animal-status";
+
 const DB_NAME = 'breedlog-offline';
 const DB_VERSION = 4; // Keep fixed for certification checks
 
@@ -96,15 +98,20 @@ export function mergePendingSyncItems(existing: SyncQueueItem[], incoming: Pendi
       .filter((item) => item.action === "update")
       .sort((a, b) => b.timestamp - a.timestamp)[0];
     if (latestUpdate) {
+      const data = { ...(latestUpdate.data as object), ...(incoming.data as object) };
+      // A later note must not push an offline sale behind its replacement.
+      const keepsHistoryStatus = incoming.entity === "animals"
+        && !countsAsActive((latestUpdate.data as { status?: string }).status)
+        && !countsAsActive((data as { status?: string }).status);
       return {
         deleteIds: relatedSameTarget
           .filter((item) => item.action === "update" && item.id !== latestUpdate.id)
           .map((item) => item.id),
         upsertExisting: {
           ...latestUpdate,
-          data: { ...(latestUpdate.data as object), ...(incoming.data as object) },
+          data,
           tempId: incoming.tempId ?? latestUpdate.tempId,
-          timestamp: Date.now(),
+          timestamp: keepsHistoryStatus ? latestUpdate.timestamp : Date.now(),
         },
         skipInsert: true,
       };

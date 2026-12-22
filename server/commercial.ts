@@ -1,3 +1,4 @@
+import { countsAsActive, normalizeAnimalStatus } from "@shared/animal-status";
 import crypto from "crypto";
 import { z } from "zod";
 import type { IStorage } from "./storage";
@@ -692,12 +693,6 @@ export async function setInternalTestEntitlement(storage: IStorage, accountId: s
   return state;
 }
 
-// Unknown or missing statuses cannot bypass the limit via a raw import.
-const historyStatuses = new Set(["inactive", "culled", "sold", "dead", "lost", "deceased", "transferred"]);
-function countsAsActive(status?: string | null): boolean {
-  return !historyStatuses.has(status ?? "active");
-}
-
 export async function assertCanCreateAnimal(storage: IStorage, accountId: string): Promise<void> {
   const entitlement = await getEntitlementState(storage, accountId);
   if (isInternalTestEntitlement(entitlement)) return; // internal test — unlimited animals
@@ -723,8 +718,9 @@ export async function createAnimalWithinLimit(
       const existing = await locked.getAnimalByClientId(accountId, input.clientId);
       if (existing) return { animal: existing, created: false };
     }
-    if (countsAsActive(input.status)) await assertCanCreateAnimal(locked, accountId);
-    return { animal: await locked.createAnimal(accountId, input), created: true };
+    const status = normalizeAnimalStatus(input.status);
+    if (countsAsActive(status)) await assertCanCreateAnimal(locked, accountId);
+    return { animal: await locked.createAnimal(accountId, { ...input, status }), created: true };
   });
 }
 
@@ -738,7 +734,8 @@ export async function updateAnimalWithinLimit(
     if (!countsAsActive(existing.status) && input.status !== undefined && countsAsActive(input.status)) {
       await assertCanCreateAnimal(locked, accountId);
     }
-    return locked.updateAnimal(accountId, animalId, input);
+    return locked.updateAnimal(accountId, animalId, input.status === undefined
+      ? input : { ...input, status: normalizeAnimalStatus(input.status) });
   });
 }
 

@@ -110,6 +110,30 @@ test("PostgreSQL animal limits serialize all registration and reactivation paths
       assert.equal(await storedCount(user), contenders[0].status === 201 ? 41 : 40);
     });
 
+    await t.test("both imports accept mixed-case history on a full farm and store normalized statuses", async () => {
+      const user = await account("history-import");
+      await seed(user, 30);
+      const csvData = "tagId,sex,status\nSALE,ewe, Sold \nCULL,ewe,CULLED\nOLD,ewe,Removed\nEXTRA,ewe, Active ";
+      const first = await request(user, "/api/import/csv", { csvData });
+      const second = await request(user, "/api/settings/import", {
+        table: "animals", csvData: csvData.replace(/^(SALE|CULL|OLD|EXTRA)/gm, "B-$1"),
+      });
+      assert.equal(first.body.created, 3);
+      assert.equal(second.body.count, 3);
+      assert.equal(first.body.failed, 1);
+      assert.equal(second.body.failed, 1);
+      const rows = await storage.getAnimals(user);
+      for (const status of ["sold", "culled", "removed"]) {
+        assert.equal(rows.filter(a => a.status === status).length, 2);
+      }
+      assert.equal(await storedCount(user, true), 30);
+      assert.equal(rows.length, 36);
+      // Legacy raw statuses must be found without rewriting old farm records.
+      await storage.createAnimal(user, { tagId: "OLD-SALE", sex: "ewe", status: "  SoLd " });
+      assert.equal((await storage.getAnimals(user, { status: "sold" })).length, 3);
+      assert.equal((await storage.getAnimals(user, { status: "active" })).length, 30);
+    });
+
     await t.test("reactivation re-reads status under the account lock and cannot exceed 30 active", async () => {
       const user = await account("reactivate");
       const inactive = [];

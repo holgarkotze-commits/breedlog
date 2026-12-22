@@ -1,3 +1,4 @@
+import { normalizeAnimalStatus } from "@shared/animal-status";
 import { authorizeExport } from "@/lib/export-access";
 import { useState } from "react";
 import {
@@ -104,9 +105,10 @@ export default function Records() {
   const farmLabel = displayName || "BreedLog";
 
   // ── Derived data ──────────────────────────────────────────────────────────
-  const culledAnimals = (allAnimals || []).filter(a => a.status === "culled" || a.cullConfirmed === true);
-  const soldAnimals = (allAnimals || []).filter(a => a.status === "sold" || a.status === "transferred");
-  const deceasedAnimals = (allAnimals || []).filter(a => a.status === "dead" || a.status === "deceased");
+  const records = (allAnimals || []).map(a => ({ ...a, status: normalizeAnimalStatus(a.status) }));
+  const culledAnimals = records.filter(a => a.status === "culled" || a.cullConfirmed === true);
+  const soldAnimals = records.filter(a => ["sold", "transferred", "removed"].includes(a.status));
+  const deceasedAnimals = records.filter(a => a.status === "dead" || a.status === "deceased");
   const lambingEvents = (breedingEvents || []).filter(e => e.lambingDate);
 
   const uniqueCullReasons = Array.from(new Set(culledAnimals.map(a => a.cullReason).filter(Boolean))) as string[];
