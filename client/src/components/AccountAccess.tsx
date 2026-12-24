@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, Check, Clipboard, KeyRound, LockKeyhole, ShieldCheck, Sprout } from "lucide-react";
+import { ArrowLeft, Check, Clipboard, KeyRound, ShieldCheck } from "lucide-react";
 import { accountRequest, type AccountResult } from "@/lib/account-session";
+import { FlockLogo } from "./ui/logo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -200,7 +201,7 @@ export default function AccountAccess({ onAuthenticated, onLegacy }: AccountAcce
 
   if (resultToAcknowledge) {
     return (
-      <main className="abstract-bg min-h-[100dvh] px-4 py-8 sm:flex sm:items-center sm:justify-center">
+      <main className="flock-account min-h-[100dvh] px-4 py-8 sm:flex sm:items-center sm:justify-center">
         <Card className="rugged-card relative z-10 mx-auto w-full max-w-lg">
           <CardHeader className="space-y-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><KeyRound className="h-6 w-6" /></div>
@@ -231,29 +232,19 @@ export default function AccountAccess({ onAuthenticated, onLegacy }: AccountAcce
   }
 
   return (
-    <main className="abstract-bg min-h-[100dvh] px-4 py-6 sm:flex sm:items-center sm:justify-center sm:py-10">
+    <main className="flock-account min-h-[100dvh] px-4 py-6 sm:flex sm:items-center sm:justify-center sm:py-10">
       <div className="relative z-10 mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border border-card-border bg-card/90 shadow-xl backdrop-blur-sm md:grid-cols-[0.88fr_1.12fr]">
-        <aside className="relative flex flex-col justify-between overflow-hidden bg-primary p-7 text-primary-foreground sm:p-9 md:min-h-[620px]">
-          <div className="pointer-events-none absolute -right-14 -top-12 h-60 w-60 rounded-full border border-white/15" />
-          <div className="pointer-events-none absolute -right-2 top-0 h-44 w-44 rounded-full border border-white/10" />
-          <div>
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10"><Sprout className="h-5 w-5" /></div>
-              <div><p className="font-display text-lg font-black tracking-tight">BREEDLOG</p><p className="text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">A record book for the flock</p></div>
-            </div>
-            <div className="mt-12 max-w-sm">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/65">Made for the work</p>
-              <h1 className="mt-3 text-3xl font-black leading-[1.08] sm:text-4xl">Good records.<br />Even out in the field.</h1>
-              <p className="mt-4 max-w-xs text-sm leading-6 text-white/75">Keep your sheep records close at hand. BREEDLOG works offline, so the notebook comes with you.</p>
-            </div>
+        <aside className="flex flex-col justify-between p-6 sm:p-9 md:min-h-[600px]">
+          <Link href="/" className="block" aria-label="BREEDLOG home"><FlockLogo /></Link>
+          <div className="hidden md:block">
+            <h1 className="text-4xl font-black leading-[1.08]">Know your flock.<br /><span>Even offline.</span></h1>
+            <p className="mt-4 max-w-xs text-base leading-6 text-white/80">Record lambing, weights and treatments in the field. Sync when you’re back online.</p>
           </div>
-          <div className="mt-10 border-t border-white/20 pt-5 text-xs text-white/70">
+          <div className="hidden border-t border-white/20 pt-5 text-sm text-white/75 md:block">
             <p className="font-semibold text-white">Your account starts private</p>
             <p className="mt-1.5 max-w-xs leading-5">A new account opens an empty workspace for your farm. No invitation needed.</p>
-            <p className="mt-6 tracking-wide">Built by <span className="font-bold text-white">STITCH WORX</span></p>
           </div>
         </aside>
-
         <section className="p-5 sm:p-9 md:px-11 md:py-10">
           <div className="mb-7 flex items-center justify-between gap-3">
             {isRecovery ? <button type="button" onClick={() => go("login")} className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="h-4 w-4" />Back to sign in</button> : <span className="text-sm font-medium text-muted-foreground">Secure account access</span>}
@@ -326,7 +317,7 @@ export default function AccountAccess({ onAuthenticated, onLegacy }: AccountAcce
                 <Input id="recovery-token" className={`${fieldClass} font-mono`} value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" required data-testid="input-recovery-token" />
                 <Button type="submit" variant="secondary" className="w-full" data-testid="button-use-recovery-code">Continue with recovery code</Button>
               </form>
-              <p className="text-xs leading-5 text-muted-foreground">Email recovery may not be available. Your saved recovery code is the reliable way to reset your password.</p>
+              <p className="text-xs leading-5 text-muted-foreground">Missing the email? Check your spam folder or use the recovery code you saved at signup.</p>
             </div>
           ) : (
             recoveryComplete ? (

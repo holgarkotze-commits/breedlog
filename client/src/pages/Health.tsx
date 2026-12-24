@@ -94,11 +94,12 @@ export default function Health() {
   const [mobileOpenTopicId, setMobileOpenTopicId] = useState<string | null>(null);
   const [suggestedEventType, setSuggestedEventType] = useState<HealthEventType>("observation_symptom");
 
-  const sortedEvents = [...(healthEvents || [])].sort((a, b) => {
-    const dateA = new Date(a.createdAt || a.eventDate);
-    const dateB = new Date(b.createdAt || b.eventDate);
-    return dateB.getTime() - dateA.getTime();
-  });
+  const [tagFilter, setTagFilter] = useState("");
+  const tag = tagFilter.trim().toLowerCase();
+  const matchingIds = new Set(animals?.filter(a => a.tagId.toLowerCase() === tag).map(a => a.id));
+  const sortedEvents = (healthEvents ?? [])
+    .filter(event => !tag || event.treatments?.some(row => matchingIds.has(row.animalId)))
+    .sort((a, b) => b.eventDate.localeCompare(a.eventDate) || Number(new Date(b.createdAt ?? 0)) - Number(new Date(a.createdAt ?? 0)));
 
   useEffect(() => {
     if (activePane !== "plan" || healthPlanData) return;
@@ -288,8 +289,11 @@ export default function Health() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-3 md:p-6 pt-0">
+              <Input type="search" className="mb-4" placeholder="Find treatments by exact tag" aria-label="Find treatments by exact tag" value={tagFilter} onChange={e => setTagFilter(e.target.value)} />
               {isLoading ? (
                 <p className="text-sm text-muted-foreground">Loading...</p>
+              ) : tag && !sortedEvents.length ? (
+                <p role="status" className="text-sm text-muted-foreground">No matching records with that tag. Check the full tag and reconnect to refresh records.</p>
               ) : sortedEvents.length === 0 ? (
                 <div className="text-center py-8">
                   <Syringe className="w-12 h-12 mx-auto text-muted-foreground/30 mb-3" />
@@ -334,7 +338,7 @@ export default function Health() {
                         <div className="flex items-center gap-2 flex-shrink-0">
                           <Badge variant="secondary" className="text-xs">
                             <Users className="w-3 h-3 mr-1" />
-                            {event.treatAllAnimals ? animals?.filter((a) => a.status === "active").length || 0 : "Select"}
+                            {event.treatments?.length || "Unlisted"}
                           </Badge>
                           <ChevronRight className="w-4 h-4 text-muted-foreground" />
                         </div>

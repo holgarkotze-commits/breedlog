@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -193,6 +194,7 @@ function BloodlineDialog({ existing, onClose }: { existing?: Bloodline; onClose:
 
 // ─── Bloodlines Tab ───────────────────────────────────────────────────────────
 function BloodlinesTab() {
+  const isTrial = useFreePlan();
   const { toast } = useToast();
   const { data: farmSettings } = useFarmSettings();
   const [openDialog, setOpenDialog] = useState<"create" | number | null>(null);
@@ -265,10 +267,10 @@ function BloodlinesTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">Named bloodline families in your flock. Evidence status reflects recorded performance — not opinion.</p>
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <p className="text-sm text-muted-foreground">Group relatives by bloodline and compare their recorded performance.</p>
         <div className="flex items-center gap-1.5 shrink-0">
-          <Button
+          {!isTrial && <Button
             variant="outline"
             size="sm"
             onClick={() => pdfExport.openDialog("bloodlines")}
@@ -277,7 +279,7 @@ function BloodlinesTab() {
           >
             <FileText className="w-3.5 h-3.5" />
             Export PDF
-          </Button>
+          </Button>}
           <Dialog open={openDialog === "create"} onOpenChange={open => setOpenDialog(open ? "create" : null)}>
             <DialogTrigger asChild>
               <Button size="sm" data-testid="button-add-bloodline"><Plus className="w-4 h-4 mr-1" /> Add Bloodline</Button>

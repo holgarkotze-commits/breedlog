@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 import { countsAsActive } from "@shared/animal-status";
 import { authorizeExport } from "@/lib/export-access";
 import { useState, useRef, useEffect, useMemo, lazy, Suspense } from "react";
@@ -138,6 +139,7 @@ function calculateRamBreedingStats(ramId: number, breedingEvents: BreedingEvent[
 }
 
 export default function Animals() {
+  const isTrial = useFreePlan();
   const searchParams = useSearch();
   const urlParams = new URLSearchParams(searchParams);
   
@@ -614,7 +616,7 @@ export default function Animals() {
             Active animals on farm: {herdCounts.activeHerdAnimals}
           </p>
           <div className="flex flex-wrap gap-2 items-center">
-            <DropdownMenu>
+            {!isTrial && <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="default" 
@@ -664,7 +666,7 @@ export default function Animals() {
                   Export Sold Animals (PDF)
                 </DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>
+            </DropdownMenu>}
             <EidScanDialog
               open={isScanDialogOpen}
               onOpenChange={setIsScanDialogOpen}
@@ -1085,6 +1087,7 @@ function SectionRibbon({
   actions?: React.ReactNode;
   testId?: string;
 }) {
+  const isTrial = useFreePlan();
   return (
     <Collapsible open={isExpanded} onOpenChange={onToggle}>
       <div className="border border-border rounded-lg overflow-hidden">
@@ -1106,7 +1109,7 @@ function SectionRibbon({
                 {title} ({count})
               </h2>
             </div>
-            {actions && (
+            {!isTrial && actions && (
               <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                 {actions}
               </div>

@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 import { normalizeAnimalStatus } from "@shared/animal-status";
 import { authorizeExport } from "@/lib/export-access";
 import { useState } from "react";
@@ -68,6 +69,7 @@ const RECORDS_TABLE_CSS = `
 `;
 
 export default function Records() {
+  const isFree = useFreePlan();
   const [activeFolder, setActiveFolder] = useState<FolderType>(null);
   const [activeSubfolder, setActiveSubfolder] = useState<DocumentSubfolder>(null);
 
@@ -493,14 +495,14 @@ export default function Records() {
           <span>
             {isFiltered ? `${filteredCount} of ${totalCount} records` : `${totalCount} total records`}
           </span>
-          <div className="flex gap-2">
+          {!isFree && <div className="flex gap-2">
             <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={() => openPdfDialog(type)} data-testid="button-export-folder">
               <Download className="w-3.5 h-3.5" /> PDF
             </Button>
             <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={type === "culled" ? exportCulledCSV : type === "sold" ? exportSoldCSV : exportDeceasedCSV} data-testid="button-export-csv">
               <Download className="w-3.5 h-3.5" /> CSV
             </Button>
-          </div>
+          </div>}
         </div>
         {filtered.length === 0 ? (
           <div className="py-12 text-center text-muted-foreground border border-border rounded-md">
@@ -579,14 +581,14 @@ export default function Records() {
             </Card>
             <div className="flex items-center justify-between text-xs text-muted-foreground px-0.5">
               <span>{filteredLambingEvents.length} of {lambingEvents.length} lambing events</span>
-              <div className="flex gap-2">
+              {!isFree && <div className="flex gap-2">
                 <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={() => openPdfDialog("lambing")} data-testid="button-export-lambing-pdf">
                   <Download className="w-3.5 h-3.5" /> PDF
                 </Button>
                 <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={exportLambingCSV} data-testid="button-export-lambing-csv">
                   <Download className="w-3.5 h-3.5" /> CSV
                 </Button>
-              </div>
+              </div>}
             </div>
             {filteredLambingEvents.length === 0 ? (
               <div className="py-10 text-center text-muted-foreground border border-border rounded-md">
@@ -646,14 +648,14 @@ export default function Records() {
             </Card>
             <div className="flex items-center justify-between text-xs text-muted-foreground px-0.5">
               <span>{filteredMatingGroups.length} of {matingGroups?.length || 0} mating groups</span>
-              <div className="flex gap-2">
+              {!isFree && <div className="flex gap-2">
                 <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={() => openPdfDialog("mating")} data-testid="button-export-mating-pdf">
                   <Download className="w-3.5 h-3.5" /> PDF
                 </Button>
                 <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={exportMatingCSV} data-testid="button-export-mating-csv">
                   <Download className="w-3.5 h-3.5" /> CSV
                 </Button>
-              </div>
+              </div>}
             </div>
             {filteredMatingGroups.length === 0 ? (
               <div className="py-10 text-center text-muted-foreground border border-border rounded-md">
@@ -887,14 +889,14 @@ export default function Records() {
       <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
         {/* Breadcrumb + header row */}
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          {activeFolder && <div className="flex items-center gap-2 text-sm text-muted-foreground">
             {getBreadcrumb().map((part, idx) => (
               <span key={idx} className="flex items-center gap-2">
                 {idx > 0 && <ChevronRight className="w-3 h-3" />}
                 <span className={idx === getBreadcrumb().length - 1 ? "text-foreground font-medium" : ""}>{part}</span>
               </span>
             ))}
-          </div>
+          </div>}
 
           <div className="flex flex-row justify-between items-center gap-2">
             <div className="flex items-center gap-3">

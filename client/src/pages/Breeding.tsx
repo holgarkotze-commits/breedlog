@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 import { authorizeExport } from "@/lib/export-access";
 import { Layout } from "@/components/Layout";
 import { useBreedingEvents } from "@/hooks/use-breeding";
@@ -38,6 +39,7 @@ import {
 } from "@/lib/export-template";
 
 export default function Breeding() {
+  const isFree = useFreePlan();
   const { data: events, isLoading } = useBreedingEvents();
   const { data: matingGroupsList, isLoading: loadingGroups } = useMatingGroups();
   const { data: animals } = useAnimals({});
@@ -231,7 +233,7 @@ export default function Breeding() {
               <div className="flex justify-between items-center gap-2 flex-wrap">
                 <CardTitle className="uppercase text-sm md:text-lg">Mating Groups</CardTitle>
                 <div className="flex gap-2">
-                  {matingGroupsList && matingGroupsList.length > 0 && (
+                  {!isFree && matingGroupsList && matingGroupsList.length > 0 && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button size="sm" variant="outline" data-testid="button-export-mating-groups">

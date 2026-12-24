@@ -58,9 +58,8 @@ export function useCreatePerformanceRecord() {
       const tempId = -Date.now();
       const tempRecord = { ...data, id: tempId, createdAt: new Date().toISOString() } as unknown as PerformanceRecord;
 
-      await putInStore(STORE_NAME, tempRecord);
-
       if (!isOnline) {
+        await putInStore(STORE_NAME, tempRecord);
         console.log('[useCreatePerformanceRecord] Offline - queuing for sync');
         await addToSyncQueue({
           entity: STORE_NAME,

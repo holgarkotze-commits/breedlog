@@ -1,5 +1,9 @@
-import logoSrc from "@/assets/breedlog-logo-official.png";
+import "../flock-landing.css";
 import { cn } from "@/lib/utils";
+
+export function FlockLogo() {
+  return <span className="flock-logo" role="img" aria-label="BREEDLOG — Breed Smart, Farm Better" />;
+}
 
 interface LogoProps {
   size?: "sm" | "md" | "lg";
@@ -16,17 +20,10 @@ const sizeMap = {
 export function Logo({ size = "lg", className, showTagline = false }: LogoProps) {
   return (
     <div className={cn("flex w-full flex-col items-center", className)}>
-      <div className="logo-shell w-full rounded-xl border border-white/20 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_20px_rgba(0,0,0,0.35)]">
-        <img
-          src={logoSrc}
-          alt="BreedLog"
-          className={cn(sizeMap[size], "mx-auto h-auto object-contain")}
-          data-testid="logo-breedlog"
-        />
-      </div>
+      <div data-testid="logo-breedlog" className={cn(sizeMap[size], "max-w-full [&_.flock-logo]:w-full")}><FlockLogo /></div>
       {showTagline && (
         <p
-          className="mt-3 text-center text-[11px] font-medium tracking-wide text-slate-100/90"
+          className="sr-only"
           data-testid="text-tagline"
         >
           Breed Smart, Farm Better

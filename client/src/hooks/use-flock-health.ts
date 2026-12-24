@@ -9,15 +9,17 @@ export type FlockHealthEventWithTreatments = FlockHealthEvent & {
   treatments?: FlockHealthTreatment[];
 };
 
+type HealthSummary = FlockHealthEvent & { treatments?: { animalId: number }[] };
+
 export function useFlockHealthEvents() {
   const { isOnline } = useNetworkStatus();
 
-  return useQuery<FlockHealthEvent[]>({
+  return useQuery<HealthSummary[]>({
     queryKey: ["/api/flock-health-events"],
     queryFn: async () => {
       if (!isOnline) {
         console.log('[useFlockHealthEvents] Offline - fetching from IndexedDB');
-        return await getAllFromStore<FlockHealthEvent>('flockHealthEvents');
+        return await getAllFromStore<HealthSummary>('flockHealthEvents');
       }
 
       // Include auth token for device-based authentication
@@ -28,7 +30,7 @@ export function useFlockHealthEvents() {
 
       const res = await fetch("/api/flock-health-events", { credentials: "include", headers });
       if (!res.ok) throw new Error("Failed to fetch flock health events");
-      const serverData: FlockHealthEvent[] = await res.json();
+      const serverData: HealthSummary[] = await res.json();
       
       if (serverData.length > 0) {
         await putManyInStore('flockHealthEvents', serverData);
@@ -98,9 +100,9 @@ export function useFlockHealthEvent(id: number) {
   return useQuery<FlockHealthEventWithTreatments>({
     queryKey: ["/api/flock-health-events", id],
     queryFn: async () => {
-      if (!isOnline) {
+      if (!isOnline || id < 0) {
         console.log('[useFlockHealthEvent] Offline - fetching from IndexedDB');
-        const events = await getAllFromStore<FlockHealthEvent>('flockHealthEvents');
+        const events = await getAllFromStore<HealthSummary>('flockHealthEvents');
         const event = events.find(e => e.id === id);
         if (!event) throw new Error("Event not found offline");
         return event as FlockHealthEventWithTreatments;
@@ -154,9 +156,8 @@ export function useCreateFlockHealthEvent() {
         createdAt: new Date().toISOString(),
       } as unknown as FlockHealthEvent;
 
-      await putInStore('flockHealthEvents', tempRecord);
-
       if (!isOnline) {
+        await putInStore('flockHealthEvents', tempRecord);
         console.log('[useCreateFlockHealthEvent] Offline - queuing for sync');
         await addToSyncQueue({
           entity: 'flockHealthEvents',

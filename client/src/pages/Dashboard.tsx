@@ -1,3 +1,5 @@
+import { getActiveAnimals } from "@/lib/herd-counts";
+import { normalizeAnimalStatus } from "@shared/animal-status";
 import { useAnimals } from "@/hooks/use-animals";
 import { useBreedingEvents, useMatingGroups } from "@/hooks/use-breeding";
 import { useFarmSettings } from "@/hooks/use-farm-settings";
@@ -8,8 +10,8 @@ import { Layout } from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/StatCard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Clock, Beef, Dna, Settings, ChevronRight, Heart, Shield, BarChart3, PlusCircle, TrendingUp, Award, Scale, Baby, Bell, AlertTriangle, Info, X, Calendar, AlertCircle } from "lucide-react";
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Legend, PieChart, Pie, Cell } from "recharts";
+import { Clock, ClipboardList, Beef, Dna, Settings, ChevronRight, Heart, Shield, BarChart3, PlusCircle, TrendingUp, Award, Scale, Baby, Bell, AlertTriangle, Info, X, Calendar, AlertCircle } from "lucide-react";
+import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Legend, PieChart, Pie, Cell } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,7 +25,7 @@ export default function Dashboard() {
   const isDark = resolvedTheme === "dark";
 
   const chartGrid = isDark ? "#333" : "#e2e8f0";
-  const chartAxis = isDark ? "#666" : "#64748b";
+  const chartAxis = isDark ? "#b0bdd1" : "#64748b";
 
   const { data: animals, isLoading: loadingAnimals } = useAnimals();
   const { data: breeding, isLoading: loadingBreeding } = useBreedingEvents();
@@ -40,42 +42,27 @@ export default function Dashboard() {
     if (path.startsWith("/animals")) return Beef;
     if (path === "/breeding") return Dna;
     if (path === "/settings") return Settings;
+    if (path === "/analysis" || path === "/data") return BarChart3;
+    if (path === "/genetics") return Dna;
+    if (path === "/health") return Heart;
+    if (path === "/records") return ClipboardList;
     return Clock;
   };
 
-  // Calculate simple stats using age-based counting (consistent with My Herd page)
-  // Lambs = animals under 8 months old (240 days)
-  // Ewes = female animals 8 months or older and active
-  // Rams = male animals 8 months or older and active
-  const activeAnimals = animals?.filter(a => a.status === 'active').length || 0;
-  
-  // Helper function to check if animal is under 8 months old (240 days)
-  const isLamb = (animal: { birthDate?: string | null; status?: string | null }) => {
-    if (!animal.birthDate || animal.status !== 'active') return false;
-    const birthDate = new Date(animal.birthDate);
-    const ageInDays = (Date.now() - birthDate.getTime()) / (1000 * 60 * 60 * 24);
-    return ageInDays <= 240;
-  };
-  
-  // Ewes are female animals 8+ months old and active
-  const activeEwes = animals?.filter(a => 
-    a.sex === 'ewe' && 
-    a.status === 'active' && 
-    !isLamb(a)
-  ).length || 0;
-  
-  // Rams are male animals 8+ months old and active
-  const activeRams = animals?.filter(a => 
-    a.sex === 'ram' && 
-    a.status === 'active' && 
-    !isLamb(a)
-  ).length || 0;
-
-  // Active lambs
-  const activeLambs = animals?.filter(a => a.status === 'active' && isLamb(a)).length || 0;
-
-  // Total herd = all active animals
-  const totalAnimals = activeAnimals;
+  const active = getActiveAnimals(animals ?? []);
+  const totalAnimals = active.length;
+  const now = Date.now();
+  const adults = active.filter(animal =>
+    !animal.birthDate || !Number.isFinite(Date.parse(animal.birthDate)) || now - Date.parse(animal.birthDate) > 240 * 86_400_000
+  );
+  const activeLambs = totalAnimals - adults.length;
+  const activeEwes = adults.filter(a => a.sex === "ewe").length;
+  const activeRams = adults.filter(a => a.sex === "ram").length;
+  const activeWethers = adults.filter(a => a.sex === "wether").length;
+  const statuses = (animals ?? []).map(a => normalizeAnimalStatus(a.status));
+  const sold = statuses.filter(s => s === "sold").length;
+  const dead = statuses.filter(s => s === "dead" || s === "deceased").length;
+  const culled = statuses.filter(s => s === "culled").length;
 
   // Key Performance Metrics
   const animalsWithBirthWeight = animals?.filter(a => a.birthWeight) || [];
@@ -94,13 +81,6 @@ export default function Dashboard() {
 
   const activeSires = new Set(animals?.filter(a => a.sireId).map(a => a.sireId) || []).size;
 
-  // Active wethers (castrated males, adult)
-  const activeWethers = animals?.filter(a =>
-    a.sex === 'wether' &&
-    a.status === 'active' &&
-    !isLamb(a)
-  ).length || 0;
-
   // Herd distribution for donut chart — all active animal categories
   const herdDistribution = [
     { name: 'Ewes', value: activeEwes, color: '#ec4899' },
@@ -118,24 +98,14 @@ export default function Dashboard() {
     .map(([sireId, count]) => ({ sire: animals?.find(a => a.id === sireId), count }))
     .filter(({ sire }) => !!sire);
 
-  const slaughterCullWeightData = useMemo(() => {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    return Array.from({ length: 12 }, (_, m) => {
-      const monthName = format(new Date(currentYear, m, 1), 'MMM');
-      const culls = animals?.filter(a =>
-        (a.classification === 'slaughter_cull' || a.ramLambClass === 'cull') && a.currentWeight
-      ) || [];
-      const totalWeight = culls.reduce((sum, a) => sum + parseFloat(a.currentWeight || '0'), 0);
-      return { month: monthName, avg: culls.length > 0 ? Math.round(totalWeight / culls.length) : 0 };
-    });
-  }, [animals]);
-
-  const slaughterCullCount = useMemo(() =>
-    (animals?.filter(a =>
-      (a.classification === 'slaughter_cull' || a.ramLambClass === 'cull') && a.currentWeight
-    ).length) || 0,
-  [animals]);
+  // Only current weights are available here. Do not invent historical samples.
+  const cullWeights = (animals ?? [])
+    .filter(a => a.classification === "slaughter_cull" || a.ramLambClass === "cull")
+    .map(a => Number(a.currentWeight))
+    .filter(kg => Number.isFinite(kg) && kg > 0);
+  const cullAverage = cullWeights.length
+    ? (cullWeights.reduce((sum, kg) => sum + kg, 0) / cullWeights.length).toFixed(1)
+    : null;
 
   const birthRatioData = useMemo(() => {
     const now = new Date();
@@ -164,30 +134,18 @@ export default function Dashboard() {
     ? `${totalEweLambs} : ${totalRamLambs}`
     : 'No births recorded';
 
-  const herdGrowthData = useMemo(() => {
-    const now = new Date();
-    return Array.from({ length: 12 }, (_, idx) => {
-      const i = 11 - idx;
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const monthEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 0);
-      const monthName = format(date, 'MMM');
-      const births = animals?.filter(a => {
-        if (!a.birthDate) return false;
-        const bd = new Date(a.birthDate);
-        return bd >= date && bd <= monthEnd;
-      }).length || 0;
-      const additions = animals?.filter(a => {
+  // Registration time is known. A record's creation date is not its sale or death date.
+  const registrations = useMemo(() => {
+    const today = new Date();
+    return Array.from({ length: 12 }, (_, i) => {
+      const start = new Date(today.getFullYear(), today.getMonth() - 11 + i, 1);
+      const end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+      const added = (animals ?? []).filter(a => {
         if (!a.createdAt) return false;
-        const cd = new Date(a.createdAt);
-        const hasBirth = a.birthDate && new Date(a.birthDate) >= date && new Date(a.birthDate) <= monthEnd;
-        return cd >= date && cd <= monthEnd && !hasBirth;
-      }).length || 0;
-      const declined = animals?.filter(a => {
-        if (!a.createdAt || a.status === 'active') return false;
-        const cd = new Date(a.createdAt);
-        return cd >= date && cd <= monthEnd && ['sold', 'dead', 'culled'].includes(a.status || '');
-      }).length || 0;
-      return { month: monthName, growth: births + additions, decline: -declined };
+        const date = new Date(a.createdAt);
+        return date >= start && date < end;
+      }).length;
+      return { month: format(start, "MMM"), added };
     });
   }, [animals]);
 
@@ -207,9 +165,9 @@ export default function Dashboard() {
             <h1 className="text-2xl md:text-5xl font-bold text-foreground tracking-tight" data-testid="page-title">
               {displayName ? `${displayName}` : "Dashboard"}
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground md:text-base">Daily digest and performance metrics</p>
+            <p className="mt-1 text-sm text-muted-foreground md:text-base">Your herd at a glance</p>
           </div>
-          <div className="rounded-xl border border-accent/55 bg-card/85 px-3 py-1.5 font-display text-sm font-semibold text-primary shadow-sm md:px-5 md:py-2 md:text-sm">
+          <div className="w-fit rounded-xl border border-accent/55 bg-card/85 px-3 py-1.5 font-display text-sm font-semibold text-primary shadow-sm md:px-5 md:py-2 md:text-sm">
             {new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
           </div>
         </div>
@@ -285,7 +243,7 @@ export default function Dashboard() {
               </div>
               <h3 className="mb-2 text-3xl font-bold">No animals yet.</h3>
               <p className="text-muted-foreground text-sm mb-4 max-w-md mx-auto">
-                Add your first ram, ewe, or lamb to start tracking your herd. 
+                Add your first ram, ewe, or lamb to start tracking your herd.
                 All your data will sync automatically and work offline.
               </p>
               <div className="flex flex-col justify-center gap-3 sm:flex-row">
@@ -310,7 +268,7 @@ export default function Dashboard() {
         )}
 
         {/* Key Metrics Grid - 2x2 on mobile */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 md:gap-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 md:gap-5 [&_a>div]:h-full">
           {/* Total Herd with itemized status */}
           <Link href="/animals?section=total">
             <Card className="rugged-card cursor-pointer bg-card transition-transform hover:-translate-y-0.5 hover:border-accent/80 md:hover:-translate-y-1">
@@ -329,52 +287,110 @@ export default function Dashboard() {
                   </div>
                 </div>
                 {!loadingAnimals && (
-                  <div className="mt-2 md:mt-3 pt-2 border-t border-border/50 grid grid-cols-3 gap-1 text-xs">
-                    <div className="flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-primary shrink-0"></span>
-                      <span className="text-muted-foreground">Rams:</span>
-                      <span className="font-bold text-foreground">{activeRams}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-pink-500 shrink-0"></span>
-                      <span className="text-muted-foreground">Ewes:</span>
-                      <span className="font-bold text-foreground">{activeEwes}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
-                      <span className="text-muted-foreground">Lambs:</span>
-                      <span className="font-bold text-foreground">{totalAnimals - activeRams - activeEwes}</span>
-                    </div>
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {activeWethers > 0 && <span>Wethers {activeWethers}</span>}
+                    <span>Sold {sold}</span><span>Dead {dead}</span><span>Culled {culled}</span>
                   </div>
                 )}
               </CardContent>
             </Card>
           </Link>
-          <StatCard 
-            title="Ewes" 
-            value={activeEwes} 
-            loading={loadingAnimals} 
-            icon={Heart} 
-            className="border-l-2 md:border-l-4 border-l-pink-500"
+          <StatCard
+            title="Ewes"
+            value={activeEwes}
+            loading={loadingAnimals}
+            icon={Heart}
+            className="h-full"
             href="/animals?section=ewes"
           />
-          <StatCard 
-            title="Rams" 
-            value={activeRams} 
-            loading={loadingAnimals} 
-            icon={Shield} 
-            className="border-l-2 md:border-l-4 border-l-blue-500"
+          <StatCard
+            title="Rams"
+            value={activeRams}
+            loading={loadingAnimals}
+            icon={Shield}
+            className="h-full"
             href="/animals?section=rams"
           />
-          <StatCard 
-            title="Lambs" 
-            value={activeLambs} 
-            loading={loadingAnimals} 
-            icon={Baby} 
-            className="border-l-2 md:border-l-4 border-l-amber-400"
+          <StatCard
+            title="Lambs"
+            value={activeLambs}
+            loading={loadingAnimals}
+            icon={Baby}
+            className="h-full"
             href="/animals?section=lambs"
           />
         </div>
+
+        <Link href="/analysis" className="flex items-center justify-between rounded-xl border border-accent/60 bg-card px-4 py-3 font-semibold text-primary">
+          <span className="flex items-center gap-3"><BarChart3 className="h-5 w-5" />Open flock analysis</span>
+          <ChevronRight className="h-5 w-5" />
+        </Link>
+
+        {/* Recently Visited */}
+        {recentVisits.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="text-sm md:text-base font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-2">
+              <Clock className="w-4 h-4 text-primary" /> Recently Visited
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+              {recentVisits.map((visit, index) => {
+                const Icon = getIconForPath(visit.path);
+                // Check if this is an animal page and get the animal data
+                const isAnimalPage = visit.path.startsWith("/animals/");
+                const animalId = isAnimalPage ? parseInt(visit.path.split("/")[2]) : null;
+                const animal = animalId ? animals?.find(a => a.id === animalId) : null;
+
+                // Get display label - prefer tagId over generic "Animal X"
+                const displayLabel = animal?.tagId || visit.label;
+
+                // Get thumbnail URL - animal's photo field
+                const thumbnailUrl = animal?.photo || null;
+
+                return (
+                  <Link key={index} href={visit.path}>
+                    <Card className="rugged-card cursor-pointer p-2 transition-colors hover:border-accent/80 md:p-3" data-testid={`card-recent-visit-${index}`}>
+                      <div className="flex items-center gap-2">
+                        {/* Thumbnail or icon */}
+                        {isAnimalPage && thumbnailUrl ? (
+                          <div className="w-10 h-10 rounded overflow-hidden shrink-0 border border-border">
+                            <img
+                              src={thumbnailUrl}
+                              alt={displayLabel}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                // On error, hide and show placeholder
+                                e.currentTarget.style.display = 'none';
+                                e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                              }}
+                            />
+                            <div className="hidden w-full h-full bg-primary/10 flex items-center justify-center">
+                              <Beef className="w-5 h-5 text-primary/60" />
+                            </div>
+                          </div>
+                        ) : isAnimalPage ? (
+                          <div className="w-10 h-10 rounded bg-primary/10 flex items-center justify-center shrink-0 border border-border">
+                            <Beef className="w-5 h-5 text-primary/60" />
+                          </div>
+                        ) : (
+                          <div className="w-8 h-8 rounded bg-primary/10 flex items-center justify-center shrink-0">
+                            <Icon className="w-4 h-4 text-primary" />
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs md:text-sm font-medium truncate" data-testid={`text-recent-visit-label-${index}`}>{displayLabel}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {format(new Date(visit.timestamp), "HH:mm")}
+                          </p>
+                        </div>
+                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      </div>
+                    </Card>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Key Performance Metrics */}
         {!loadingAnimals && totalAnimals > 0 && (
@@ -527,94 +543,23 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Recently Visited */}
-        {recentVisits.length > 0 && (
-          <div className="space-y-2">
-            <h3 className="text-sm md:text-base font-bold text-muted-foreground uppercase tracking-wide flex items-center gap-2">
-              <Clock className="w-4 h-4" /> Recently Visited
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {recentVisits.map((visit, index) => {
-                const Icon = getIconForPath(visit.path);
-                // Check if this is an animal page and get the animal data
-                const isAnimalPage = visit.path.startsWith("/animals/");
-                const animalId = isAnimalPage ? parseInt(visit.path.split("/")[2]) : null;
-                const animal = animalId ? animals?.find(a => a.id === animalId) : null;
-                
-                // Get display label - prefer tagId over generic "Animal X"
-                const displayLabel = animal?.tagId || visit.label;
-                
-                // Get thumbnail URL - animal's photo field
-                const thumbnailUrl = animal?.photo || null;
-                
-                return (
-                  <Link key={index} href={visit.path}>
-                    <Card className="rugged-card cursor-pointer p-2 transition-colors hover:border-accent/80 md:p-3" data-testid={`card-recent-visit-${index}`}>
-                      <div className="flex items-center gap-2">
-                        {/* Thumbnail or icon */}
-                        {isAnimalPage && thumbnailUrl ? (
-                          <div className="w-10 h-10 rounded overflow-hidden shrink-0 border border-border">
-                            <img 
-                              src={thumbnailUrl} 
-                              alt={displayLabel}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                // On error, hide and show placeholder
-                                e.currentTarget.style.display = 'none';
-                                e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                              }}
-                            />
-                            <div className="hidden w-full h-full bg-primary/10 flex items-center justify-center">
-                              <Beef className="w-5 h-5 text-primary/60" />
-                            </div>
-                          </div>
-                        ) : isAnimalPage ? (
-                          <div className="w-10 h-10 rounded bg-primary/10 flex items-center justify-center shrink-0 border border-border">
-                            <Beef className="w-5 h-5 text-primary/60" />
-                          </div>
-                        ) : (
-                          <div className="w-8 h-8 rounded bg-primary/10 flex items-center justify-center shrink-0">
-                            <Icon className="w-4 h-4 text-primary" />
-                          </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs md:text-sm font-medium truncate" data-testid={`text-recent-visit-label-${index}`}>{displayLabel}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {format(new Date(visit.timestamp), "HH:mm")}
-                          </p>
-                        </div>
-                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                      </div>
-                    </Card>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         {/* Herd Growth Chart - Full Width */}
         <Card className="rugged-card bg-card">
           <CardHeader className="p-3 md:p-6 pb-1 md:pb-2">
-            <CardTitle className="text-sm md:text-base font-semibold">12-Month Herd Growth & Decline</CardTitle>
+            <CardTitle className="text-sm md:text-base font-semibold">New animal records · Last 12 months</CardTitle>
           </CardHeader>
           <CardContent className="h-[200px] md:h-[280px] w-full p-2 md:p-6 pt-0">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={herdGrowthData} stackOffset="sign">
+              <BarChart data={registrations}>
                 <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} vertical={false} />
                 <XAxis dataKey="month" stroke={chartAxis} fontSize={10} tickLine={false} axisLine={false} />
                 <YAxis stroke={chartAxis} fontSize={10} tickLine={false} axisLine={false} width={30} />
-                <Tooltip 
+                <Tooltip
                   contentStyle={{ backgroundColor: '#18181b', borderColor: '#333', borderRadius: '4px', fontSize: '12px' }}
                   itemStyle={{ color: '#fff' }}
-                  formatter={(value: number, name: string) => [Math.abs(value), name === 'growth' ? 'Added' : 'Removed']}
+                  formatter={(value: number) => [value, 'Registered']}
                 />
-                <Legend 
-                  wrapperStyle={{ fontSize: '10px' }}
-                  formatter={(value) => value === 'growth' ? 'Added' : 'Removed'}
-                />
-                <Bar dataKey="growth" fill="#22c55e" stackId="stack" radius={[2, 2, 0, 0]} />
-                <Bar dataKey="decline" fill="#ef4444" stackId="stack" radius={[0, 0, 2, 2]} />
+                <Bar dataKey="added" name="Registered" fill="#dfac48" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -622,38 +567,16 @@ export default function Dashboard() {
 
         {/* Charts Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-8 items-start">
-          {/* Slaughter/Cull Weight Chart */}
-          <div className="flex flex-col">
-            <Card className="rugged-card bg-card h-[240px] md:h-[380px]">
-              <CardHeader className="p-3 md:p-6 pb-1 md:pb-2">
-                <CardTitle className="text-sm md:text-base font-semibold">Avg. Slaughter/Cull Weight</CardTitle>
-              </CardHeader>
-              <CardContent className="h-[180px] md:h-[300px] w-full p-2 md:p-6 pt-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={slaughterCullWeightData}>
-                    <defs>
-                      <linearGradient id="colorAvg" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#FFC300" stopOpacity={0.3}/>
-                        <stop offset="95%" stopColor="#FFC300" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} vertical={false} />
-                    <XAxis dataKey="month" stroke={chartAxis} fontSize={10} tickLine={false} axisLine={false} />
-                    <YAxis stroke={chartAxis} fontSize={10} tickLine={false} axisLine={false} unit="kg" width={35} />
-                    <Tooltip 
-                      contentStyle={{ backgroundColor: '#18181b', borderColor: '#333', borderRadius: '4px', fontSize: '12px' }}
-                      itemStyle={{ color: '#fff' }}
-                      formatter={(value: number) => [`${value} kg`, 'Avg Weight']}
-                    />
-                    <Area type="monotone" dataKey="avg" stroke="#FFC300" strokeWidth={2} fillOpacity={1} fill="url(#colorAvg)" name="Avg Weight" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-            <p className="text-xs md:text-sm text-muted-foreground mt-2 text-center" data-testid="text-cull-count">
-              Based on {slaughterCullCount} animal{slaughterCullCount !== 1 ? 's' : ''} with recorded weights
-            </p>
-          </div>
+          <Card className="rugged-card bg-card">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base"><Scale className="h-5 w-5 text-primary" />Slaughter and cull group</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">Average of current recorded weights</p>
+              <p className="my-2 text-3xl font-bold" data-testid="cull-current-average">{cullAverage ? cullAverage + " kg" : "No weights recorded"}</p>
+              <p className="text-sm text-muted-foreground">Based on {cullWeights.length} animal{cullWeights.length === 1 ? "" : "s"} with recorded weights</p>
+            </CardContent>
+          </Card>
 
           {/* Birth Ratio Chart - Ram vs Ewe Lambs */}
           <div className="flex flex-col">
@@ -667,7 +590,7 @@ export default function Dashboard() {
                     <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} vertical={false} />
                     <XAxis dataKey="month" stroke={chartAxis} fontSize={10} tickLine={false} axisLine={false} />
                     <YAxis stroke={chartAxis} fontSize={10} tickLine={false} axisLine={false} width={25} allowDecimals={false} />
-                    <Tooltip 
+                    <Tooltip
                       contentStyle={{ backgroundColor: '#18181b', borderColor: '#333', borderRadius: '4px', fontSize: '12px' }}
                       itemStyle={{ color: '#fff' }}
                     />
@@ -695,7 +618,7 @@ export default function Dashboard() {
         {/* Encouraging message */}
         <div className="mt-4 border-t border-accent/30 px-4 py-6 text-center">
           <p className="text-sm text-muted-foreground italic max-w-md mx-auto">
-            Every record you add builds a stronger genetic foundation. 
+            Every record you add builds a stronger genetic foundation.
             <span className="text-primary font-medium"> BreedLog</span> helps you make smarter breeding decisions for healthier, more productive flocks.
           </p>
         </div>

@@ -1,5 +1,5 @@
 import { PaymentGraceNotice } from "@/components/PaymentGraceNotice";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import {
   LayoutDashboard,
@@ -22,7 +22,6 @@ import {
 import { useAIStatus } from "@/hooks/use-ai-status";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/ui/logo";
-import { useFarmSettings } from "@/hooks/use-farm-settings";
 import { useRecentVisits } from "@/hooks/use-recent-visits";
 import {
   NetworkStatusIndicator,
@@ -36,54 +35,12 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose } from "@/comp
 import { useNavigationHistory } from "@/lib/navigation-history-context";
 import { BREEDLOG_RUNTIME_VERSION } from "@shared/update-runtime";
 
-function ScrambleText({ text, className }: { text: string; className?: string }) {
-  const [displayText, setDisplayText] = useState("");
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*";
-
-  const scramble = useCallback(() => {
-    let iteration = 0;
-    const interval = setInterval(() => {
-      setDisplayText(
-        text
-          .split("")
-          .map((char, index) => {
-            if (char === " " || char === "." || char === ",") return char;
-            if (index < iteration) return text[index];
-            return chars[Math.floor(Math.random() * chars.length)];
-          })
-          .join("")
-      );
-      iteration += 1 / 2;
-      if (iteration >= text.length) {
-        clearInterval(interval);
-        setDisplayText(text);
-      }
-    }, 40);
-    return () => clearInterval(interval);
-  }, [text]);
-
-  useEffect(() => {
-    const timer = setTimeout(scramble, 300);
-    return () => clearTimeout(timer);
-  }, [scramble]);
-
-  return <span className={className}>{displayText || text}</span>;
-}
-
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { data: farmSettings } = useFarmSettings();
-  const { isAuthenticated } = useAuth();
-  const [isScrolled, setIsScrolled] = useState(false);
+  const { isAuthenticated, isTrial } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const { addVisit } = useRecentVisits();
   const { goBack, goForward, canGoBack, canGoForward } = useNavigationHistory();
-
-  useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   useEffect(() => {
     const pageLabels: Record<string, string> = {
@@ -143,16 +100,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
     location === "/report-issue" ||
     location.startsWith("/admin");
 
-  const displayName = farmSettings?.studName || farmSettings?.farmName || null;
-  const { quotaExhausted } = useAIStatus();
+  const { quotaExhausted } = useAIStatus(!isTrial);
 
   return (
     <div className="h-dvh bg-background abstract-bg flex flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:flex-row lg:pb-0 overflow-hidden">
       <StorageWarningBanner />
 
       {/* Desktop sidebar — visible only on large screens (laptop+) */}
-      <aside className="hidden lg:fixed lg:z-50 lg:flex h-full w-72 flex-col border-r border-sidebar-border bg-[linear-gradient(175deg,#1f2a44_0%,#1e3350_42%,#111827_100%)] text-sidebar-foreground shadow-2xl">
-        <Link href="/" className="sidebar-logo-area border-b border-white/10 px-4 py-5 transition-colors hover:bg-white/5">
+      <aside className="hidden lg:fixed lg:z-50 lg:flex h-full w-72 flex-col border-r border-sidebar-border bg-[#060e1c] text-sidebar-foreground shadow-2xl">
+        <Link href="/" className="sidebar-logo-area border-b border-amber-400/25 px-4 py-4 transition-colors hover:bg-white/5">
           <Logo size="lg" showTagline />
         </Link>
 
@@ -188,13 +144,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
               className={cn(
                 "flex items-center gap-3 rounded-xl border px-4 py-3 text-[1rem] font-semibold uppercase tracking-[0.02em] transition-all duration-200",
                 location === item.href
-                  ? "border-cyan-300/40 bg-cyan-500/22 text-white shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_10px_24px_rgba(14,116,144,0.35)]"
+                  ? "border-amber-200 bg-gradient-to-b from-amber-200 to-amber-400 text-slate-950"
                   : "border-transparent text-slate-100/88 hover:border-white/15 hover:bg-white/10 hover:text-white"
               )}
             >
               <item.icon className="h-5 w-5 shrink-0" />
               {item.label}
-              {location === item.href && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-cyan-300 shrink-0" />}
+              {location === item.href && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-slate-950 shrink-0" />}
             </Link>
           ))}
         </nav>
@@ -210,37 +166,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </button>
           <div className="rounded-lg border border-white/10 bg-black/20 p-3 backdrop-blur-sm">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-xs font-mono text-slate-100/75">BreedLog v{BREEDLOG_RUNTIME_VERSION}</p>
+              <p className="text-xs font-mono text-slate-100/75">BREEDLOG v{BREEDLOG_RUNTIME_VERSION}</p>
               <div className="flex items-center gap-1.5">
                 <SyncStatusBadge />
                 <GlobalRefreshButton location="sidebar" />
               </div>
             </div>
             <NetworkStatusIndicator />
-            <p className="mt-2 text-center text-[10px] font-medium tracking-wide text-cyan-100/70">Breeding Livestock Management</p>
+            <p className="mt-2 text-center text-[10px] font-medium tracking-wide text-slate-300">Breeding Livestock Management</p>
           </div>
         </div>
       </aside>
 
       {/* Mobile / Tablet header — hidden on desktop */}
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur lg:hidden">
-        {/* Logo row */}
-        <Link href="/" className={cn("flex flex-col items-center px-4 transition-all duration-300", isScrolled ? "pt-1.5 pb-1" : "pt-3 pb-1.5")}>
-          <div className={cn("transition-all duration-300", isScrolled ? "scale-75 origin-top" : "scale-100")}>
-            <Logo size={isScrolled ? "sm" : "md"} />
-          </div>
-          <div className={cn("overflow-hidden transition-all duration-300", isScrolled ? "max-h-0 opacity-0" : "max-h-8 opacity-100 mt-1")}>
-            <ScrambleText text={displayName || "Breed Smart, Farm Better"} className="text-xs font-medium text-muted-foreground" />
-          </div>
-        </Link>
-
-        {/* Status row */}
-        <div className={cn("flex items-center justify-center gap-2 transition-all duration-300", isScrolled ? "pb-1" : "pb-2")}>
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-amber-400/25 bg-[#040a15] px-3 py-2 lg:hidden">
+        <Link href="/" className="min-w-0 max-w-[49%]"><Logo size="sm" /></Link>
+        <div className="flex flex-wrap items-center justify-end gap-1">
           <div className="flex items-center gap-1 rounded-full border border-border/60 bg-card/80 px-2.5 py-1 shadow-sm">
             <SyncStatusBadge />
             <GlobalRefreshButton location="header" />
           </div>
-          {quotaExhausted && (
+          {!isTrial && quotaExhausted && (
             <div className="flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 shadow-sm">
               <Bot className="h-3 w-3 text-amber-600 dark:text-amber-400" />
               <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400">Local AI</span>
@@ -250,7 +196,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main content */}
-      <main className="flex-1 overflow-y-auto px-4 py-4 tablet:px-5 tablet:py-5 lg:ml-72 lg:px-8 lg:py-8">
+      <main className="min-w-0 flex-1 overflow-y-auto px-4 py-4 tablet:px-5 tablet:py-5 lg:ml-72 lg:px-8 lg:py-8">
         <div className="mx-auto max-w-7xl"><PaymentGraceNotice isAuthenticated={isAuthenticated} />{children}</div>
       </main>
 

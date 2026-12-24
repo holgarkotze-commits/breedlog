@@ -7,9 +7,10 @@ interface AIHealthResponse {
   fallbackActive: boolean;
 }
 
-export function useAIStatus() {
+export function useAIStatus(enabled = true) {
   const { data } = useQuery<AIHealthResponse>({
     queryKey: ["/api/ai/health"],
+    enabled,
     refetchInterval: 60_000,
     staleTime: 30_000,
     retry: false,

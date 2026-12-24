@@ -36,6 +36,7 @@ cat > "$RESULT_FILE" <<JSON
   "status": "passed",
   "passed": true,
   "suites": [
+    "tests/browser-cert/specs/field-campaign.spec.ts",
     "tests/browser-cert/specs/offline-sync.spec.ts",
     "tests/browser-cert/specs/decision-alerts.spec.ts",
     "tests/browser-cert/specs/hidden-animal-sync.spec.ts",

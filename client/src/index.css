@@ -73,14 +73,14 @@
   --font-sans: 'Inter', sans-serif;
   --font-display: 'Chivo', sans-serif;
 
-  --background: 224 32% 9%;
+  --background: 218 64% 5%;
   --foreground: 210 33% 95%;
 
-  --card: 221 28% 14%;
+  --card: 218 51% 10%;
   --card-foreground: 210 33% 95%;
-  --card-border: 41 52% 46%;
+  --card-border: 40 60% 44%;
 
-  --popover: 221 30% 12%;
+  --popover: 218 48% 10%;
   --popover-foreground: 210 33% 95%;
   --popover-border: 219 21% 31%;
 
@@ -88,11 +88,11 @@
   --primary-foreground: 218 47% 10%;
   --primary-border: rgba(218, 175, 97, 0.95);
 
-  --secondary: 221 23% 22%;
+  --secondary: 218 36% 17%;
   --secondary-foreground: 210 33% 95%;
   --secondary-border: rgba(124, 142, 170, 0.38);
 
-  --muted: 222 22% 19%;
+  --muted: 218 38% 16%;
   --muted-foreground: 214 19% 73%;
   --muted-border: rgba(107, 124, 153, 0.45);
 
@@ -104,8 +104,8 @@
   --destructive-foreground: 0 0% 100%;
   --destructive-border: rgba(239, 68, 68, 0.9);
 
-  --border: 219 19% 30%;
-  --input: 221 23% 18%;
+  --border: 216 31% 27%;
+  --input: 218 37% 16%;
   --ring: 42 85% 62%;
 
   --sidebar: 224 36% 12%;
@@ -314,7 +314,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse at 8% 12%, hsl(var(--primary) / 0.09) 0%, transparent 42%), radial-gradient(ellipse at 88% 76%, hsl(var(--accent) / 0.12) 0%, transparent 46%);
+    background: radial-gradient(ellipse at 8% 12%, hsl(213 64% 46% / 0.1), transparent 60%);
     pointer-events: none;
   }
 
@@ -324,7 +324,7 @@
   }
 
   .sidebar-logo-area {
-    background: linear-gradient(160deg, #111827 0%, #1f2937 55%, #0b1327 100%);
+    background: #040a15;
   }
 
   .logo-shell {
