@@ -63,3 +63,11 @@ test("animals page labels use shared herd count helper outputs", () => {
   assert.match(src, /count=\{herdCounts\.activeHerdAnimals\}/);
   assert.match(src, /Active animals on farm: \{herdCounts\.activeHerdAnimals\}/);
 });
+
+test("legacy sale and removal statuses do not inflate the active herd", () => {
+  const counts = getHerdCounts([" Sold ", "CULLED ", "Removed", "Active"].map((status, id) =>
+    ({ id, status } as Parameters<typeof isActiveAnimal>[0])));
+  assert.equal(counts.activeHerdAnimals, 1);
+  assert.equal(counts.deadOrSoldAnimals, 1);
+  assert.equal(counts.archiveAnimals, 2);
+});

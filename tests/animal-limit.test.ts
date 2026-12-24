@@ -1,20 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { InMemoryStorage } from "../server/storage";
-import { createAnimalWithinLimit, updateAnimalWithinLimit, EntitlementDeniedError, setInternalTestEntitlement } from "../server/commercial";
+import { projectDowngradedAnimalVisibility, createAnimalWithinLimit, updateAnimalWithinLimit, EntitlementDeniedError, setInternalTestEntitlement } from "../server/commercial";
 
-test("parallel Free creates retain exactly 30 original registrations, including inactive animals", async () => {
+test("parallel Free creates retain all history and exactly 30 active animals", async () => {
   const store = new InMemoryStorage(), account = "parallel-free";
-  const results = await Promise.allSettled(Array.from({ length: 40 }, (_, i) =>
+  const results = await Promise.allSettled(Array.from({ length: 80 }, (_, i) =>
     createAnimalWithinLimit(store, account, { tagId: `FREE-${i}`, sex: "ewe", status: i % 2 ? "active" : "culled" })));
-  assert.equal(results.filter(r => r.status === "fulfilled").length, 30);
+  assert.equal(results.filter(r => r.status === "fulfilled").length, 70);
   const rejected = results.filter(r => r.status === "rejected");
   assert.equal(rejected.length, 10);
   for (const result of rejected) {
     assert.ok(result.reason instanceof EntitlementDeniedError);
     assert.equal(result.reason.code, "ACTIVE_ANIMAL_LIMIT_REACHED");
   }
-  assert.equal((await store.getAnimals(account)).length, 30);
+  const rows = await store.getAnimals(account);
+  assert.equal(rows.filter(a => a.status === "active").length, 30);
+  assert.equal(rows.filter(a => a.status === "culled").length, 40);
 });
 
 test("idempotent creates reuse a full farm's original record; failed writes release the lock", async () => {
@@ -42,4 +44,27 @@ test("reactivation serializes its status re-read and preserves the internal-test
   await setInternalTestEntitlement(store, "internal");
   await Promise.all(Array.from({ length: 40 }, (_, i) => createAnimalWithinLimit(store, "internal", { tagId: `INTERNAL-${i}`, sex: "ewe" })));
   assert.equal((await store.getAnimals("internal")).length, 40);
+});
+
+test("a sale frees one slot and its record survives replacement and failed reactivation", async () => {
+  const store = new InMemoryStorage(), account = "sale-replacement";
+  for (let i = 0; i < 30; i++) await createAnimalWithinLimit(store, account, { tagId: "A-" + i, sex: "ewe" });
+  const [original] = await store.getAnimals(account);
+  await updateAnimalWithinLimit(store, account, original.id, { status: "sold" });
+  await createAnimalWithinLimit(store, account, { tagId: "REPLACEMENT", sex: "ewe" });
+  for (const status of ["active", null, "unknown"]) {
+    await assert.rejects(updateAnimalWithinLimit(store, account, original.id, { status }),
+      { code: "ACTIVE_ANIMAL_LIMIT_REACHED" });
+  }
+  assert.equal((await store.getAnimal(account, original.id))?.status, "sold");
+  assert.equal((await store.getAnimals(account)).length, 31);
+});
+
+test("pre-existing mixed-case history stays visible on both sides of the active cutoff", () => {
+  const statuses = [" Sold ", "CuLlEd", "REMOVED", ...Array(32).fill("Active"), " SOLD "];
+  const animals = statuses.map((status, id) => ({ status, id }));
+  const result = projectDowngradedAnimalVisibility([...animals].reverse());
+  assert.deepEqual(result.hidden.map(a => a.id), [34, 33]);
+  assert.equal(result.visible.length, 34);
+  assert.equal(animals[0].status, " Sold ");
 });

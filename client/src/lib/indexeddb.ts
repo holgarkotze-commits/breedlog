@@ -1,3 +1,5 @@
+import { countsAsActive } from "@shared/animal-status";
+
 const DB_NAME = 'breedlog-offline';
 const DB_VERSION = 4; // Keep fixed for certification checks
 
@@ -68,6 +70,22 @@ function getTargetId(item: { action: SyncQueueItem['action']; data: unknown; tem
   return typeof maybe?.id === "number" ? maybe.id : undefined;
 }
 
+function isIndependentArchive(item: PendingSyncInput): boolean {
+  if (item.entity !== "animals" || item.action !== "update" || !(Number(getTargetId(item)) > 0)) return false;
+  const row = item.data as { status?: string; damId?: number; sireId?: number };
+  return !countsAsActive(row.status) && !hasLocalParent(row);
+}
+
+function hasLocalParent(row: { damId?: number; sireId?: number }): boolean {
+  return (row.damId ?? 0) < 0 || (row.sireId ?? 0) < 0;
+}
+
+// IndexedDB returns tied timestamps in random UUID order. A sale of an
+// existing animal can free the slot needed by a create in the same millisecond.
+function pendingOrder(a: SyncQueueItem, b: SyncQueueItem): number {
+  return (a.timestamp ?? 0) - (b.timestamp ?? 0) || Number(isIndependentArchive(b)) - Number(isIndependentArchive(a));
+}
+
 export function mergePendingSyncItems(existing: SyncQueueItem[], incoming: PendingSyncInput): {
   deleteIds: string[];
   upsertExisting?: SyncQueueItem;
@@ -96,15 +114,27 @@ export function mergePendingSyncItems(existing: SyncQueueItem[], incoming: Pendi
       .filter((item) => item.action === "update")
       .sort((a, b) => b.timestamp - a.timestamp)[0];
     if (latestUpdate) {
+      const data = { ...(latestUpdate.data as object), ...(incoming.data as object) };
+      // Keep a separately saved sale intact when a later edit refers to a
+      // local parent. Merging would make the sale wait for the slot it frees.
+      const dependsOnParent = incoming.entity === "animals" && hasLocalParent(data);
+      if (dependsOnParent && isIndependentArchive(latestUpdate)) {
+        return { deleteIds: [], skipInsert: false };
+      }
+      // A later note must not push an offline sale behind its replacement.
+      const keepsHistoryStatus = incoming.entity === "animals"
+        && !countsAsActive((latestUpdate.data as { status?: string }).status)
+        && !countsAsActive((data as { status?: string }).status);
       return {
         deleteIds: relatedSameTarget
-          .filter((item) => item.action === "update" && item.id !== latestUpdate.id)
+          .filter((item) => item.action === "update" && item.id !== latestUpdate.id
+            && !isIndependentArchive(item))
           .map((item) => item.id),
         upsertExisting: {
           ...latestUpdate,
-          data: { ...(latestUpdate.data as object), ...(incoming.data as object) },
+          data,
           tempId: incoming.tempId ?? latestUpdate.tempId,
-          timestamp: Date.now(),
+          timestamp: keepsHistoryStatus && !dependsOnParent ? latestUpdate.timestamp : nextQueueTime(existing),
         },
         skipInsert: true,
       };
@@ -371,7 +401,7 @@ export async function replaceServerSnapshot(snapshot: Record<string, any[]>): Pr
       if (applied || [queue, metadata, localAnimals].some(request => request.readyState !== 'done')) return;
       applied = true;
       const ids = new Map<string, number>(metadata.result.map(row => [row.key, row.serverId]));
-      const pending = (queue.result as SyncQueueItem[]).filter(item => !item.synced).sort((a, b) => a.timestamp - b.timestamp);
+      const pending = (queue.result as SyncQueueItem[]).filter(item => !item.synced).sort(pendingOrder);
       let visibleIds = new Set((snapshot.animals ?? []).map(row => row.id));
       for (const name of names) {
         const rows = new Map<number, Record<string, any>>((snapshot[name] ?? []).map(row => [row.id, row]));
@@ -469,7 +499,15 @@ export async function savePendingAnimal(row: { id: number }, item: PendingSyncIn
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(["animals", "syncQueue"], "readwrite");
     tx.objectStore("animals").put(row);
-    tx.objectStore("syncQueue").put({ ...item, id, synced: 0, syncStatus: "pending", timestamp: Date.now() });
+    // Use the same logical clock as queued edits, even on coarse device clocks.
+    const queue = tx.objectStore("syncQueue");
+    const append = (timestamp: number) => tx.objectStore("syncQueue").put({ ...item, id, synced: 0, syncStatus: "pending", timestamp });
+    if (queue.indexNames.contains("timestamp")) {
+      const newest = queue.index("timestamp").openKeyCursor(null, "prev");
+      newest.onsuccess = () => append(Math.max(Date.now(), Number(newest.result?.key ?? 0) + 1));
+    } else {
+      append(Date.now());
+    }
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error);
   });
@@ -492,6 +530,10 @@ export async function finishPendingAnimal(tempId: number, queueId: string, creat
   });
 }
 
+function nextQueueTime(items: SyncQueueItem[]): number {
+  return items.reduce((time, item) => Math.max(time, (item.timestamp ?? 0) + 1), Date.now());
+}
+
 export async function addToSyncQueue(item: PendingSyncInput): Promise<void> {
   const pending = await getPendingSyncItems();
   const mergeResult = mergePendingSyncItems(pending, item);
@@ -511,7 +553,7 @@ export async function addToSyncQueue(item: PendingSyncInput): Promise<void> {
   const queueItem: SyncQueueItem = {
     ...item,
     id: crypto.randomUUID(),
-    timestamp: Date.now(),
+    timestamp: nextQueueTime(pending),
     syncStatus: 'pending',
     synced: 0, // Use 0 for false (IndexedDB doesn't support boolean keys)
   };
@@ -550,7 +592,7 @@ export async function getPendingSyncItems(): Promise<SyncQueueItem[]> {
         const items = (request.result || []).filter(item =>
           item.synced === 0 || item.synced === false
         );
-        items.sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
+        items.sort(pendingOrder);
         resolve(items);
       };
       

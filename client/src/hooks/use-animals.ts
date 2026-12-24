@@ -1,3 +1,4 @@
+import { normalizeAnimalStatus } from "@shared/animal-status";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { type InsertAnimal, type AnimalWithRelations } from "@shared/schema";
@@ -28,12 +29,19 @@ async function pruneHiddenAnimalsFromCache(serverAnimals: AnimalWithRelations[])
 
 class AnimalVisibilityError extends Error {}
 
+// Normalize legacy values for every screen, leaving stored records untouched.
+function displayAnimal<T extends { status?: string | null }>(animal: T): T {
+  const status = normalizeAnimalStatus(animal.status);
+  return status === animal.status ? animal : { ...animal, status };
+}
+
 export function useAnimals(filters?: { search?: string; status?: string; sex?: string }) {
   const queryKey = [api.animals.list.path, filters];
   
   return useQuery({
     networkMode: "always",
     queryKey,
+    select: rows => rows.map(displayAnimal),
     queryFn: async () => {
       const url = new URL(api.animals.list.path, window.location.origin);
       if (filters?.search) url.searchParams.append("search", filters.search);
@@ -71,7 +79,7 @@ export function useAnimals(filters?: { search?: string; status?: string; sex?: s
               a.electronicId?.toLowerCase().includes(searchLower)
             );
           }
-          if (filters?.status) animals = animals.filter(a => a.status === filters.status);
+          if (filters?.status) animals = animals.filter(a => normalizeAnimalStatus(a.status) === normalizeAnimalStatus(filters.status));
           if (filters?.sex) animals = animals.filter(a => a.sex === filters.sex);
           return animals;
         }
@@ -85,6 +93,7 @@ export function useAnimal(id: number) {
   return useQuery({
     networkMode: "always",
     queryKey: [api.animals.get.path, id],
+    select: displayAnimal,
     queryFn: async () => {
       // HYBRID FETCH: Check local IndexedDB first for temp IDs (negative) or as fallback
       

@@ -1,8 +1,6 @@
 import type { Animal } from "@shared/schema";
-
 import { calculateLambStage, isArchivedLambState } from "@shared/lamb-stage";
-
-const INACTIVE_STATUSES = ["dead", "deceased", "sold", "culled", "transferred", "inactive", "removed"];
+import { countsAsActive, normalizeAnimalStatus } from "@shared/animal-status";
 
 function getAgeDays(birthDate?: string | Date | null): number | null {
   if (!birthDate) return null;
@@ -27,7 +25,7 @@ export function isNonAdmittedLambStage(a: Animal): boolean {
 export function isActiveAnimal(a: Animal): boolean {
   return (
     !isArchiveAnimal(a) &&
-    !INACTIVE_STATUSES.includes((a.status || "").toLowerCase())
+    countsAsActive(a.status)
   );
 }
 
@@ -41,7 +39,7 @@ export function getActiveAnimals(animals: Animal[]): Animal[] {
 export function getHerdCounts(allAnimals: Animal[] = []) {
   const totalFarmRecords = allAnimals.length;
   const archiveAnimals = allAnimals.filter(isArchiveAnimal);
-  const deadOrSoldAnimals = allAnimals.filter((a) => ["dead", "deceased", "sold", "transferred"].includes((a.status || "").toLowerCase()));
+  const deadOrSoldAnimals = allAnimals.filter((a) => ["dead", "deceased", "sold", "transferred"].includes(normalizeAnimalStatus(a.status)));
   const nonAdmittedLambStageAnimals = allAnimals.filter((a) => !isArchiveAnimal(a) && isNonAdmittedLambStage(a));
   const admittedHerdAnimals = allAnimals.filter((a) => !isArchiveAnimal(a) && !isNonAdmittedLambStage(a));
   const activeHerdAnimals = allAnimals.filter(isActiveAnimal);

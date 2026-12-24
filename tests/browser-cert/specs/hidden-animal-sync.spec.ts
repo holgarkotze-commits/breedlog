@@ -17,8 +17,8 @@ test('two offline devices retain queued hidden writes and restore after Premium 
   for (let i = 1; i <= 35; i++) animals.push(await api('/api/animals', 'POST', {
     tagId: `BROWSER-${i}`, sex: i % 2 ? 'ram' : 'ewe', status: i <= 3 ? 'culled' : 'active', notes: `original-${i}`,
   }));
-  await api(`/api/animals/${animals[3].id}`, 'PUT', { sireId: animals[30].id });
-  await api('/api/health-records', 'POST', { animalId: animals[30].id, date: '2026-01-01', type: 'treatment', treatment: 'private health' });
+  await api(`/api/animals/${animals[3].id}`, 'PUT', { sireId: animals[33].id });
+  await api('/api/health-records', 'POST', { animalId: animals[33].id, date: '2026-01-01', type: 'treatment', treatment: 'private health' });
   const contexts = await Promise.all(['device-a', 'device-b'].map(device => browser.newContext({
     extraHTTPHeaders: { ...headers, 'x-test-device-id': device }, serviceWorkers: 'block',
   })));
@@ -55,23 +55,23 @@ test('two offline devices retain queued hidden writes and restore after Premium 
         id: ids[0], sireId: ids[1], sire: { id: ids[1], notes: 'hidden nested value' },
         grandparents: { paternalGrandsire: { id: ids[1] } },
       }, operationId: crypto.randomUUID() });
-    }, [animals[3].id, animals[30].id]);
+    }, [animals[3].id, animals[33].id]);
     expect((await cached(pages[0])).queue).toHaveLength(2);
     await api('/api/billing/test/simulate', 'POST', { eventType: 'subscription.refunded' });
     await contexts[0].setOffline(false);
-    await expect.poll(async () => (await cached(pages[0])).animals.length).toBe(30);
+    await expect.poll(async () => (await cached(pages[0])).animals.length).toBe(33);
     expect(await sync(pages[1])).toBe('SYNC_COMPLETE');
     for (const page of pages) {
       const data = await cached(page);
-      expect(data.animals).toHaveLength(30); expect(data.health).toHaveLength(0);
-      expect(data.animals.some((row: any) => row.id === animals[30].id || row.sireId === animals[30].id)).toBeFalsy();
+      expect(data.animals).toHaveLength(33); expect(data.health).toHaveLength(0);
+      expect(data.animals.some((row: any) => row.id === animals[33].id || row.sireId === animals[33].id)).toBeFalsy();
       expect(JSON.stringify(data.animals)).not.toContain('hidden nested value');
     }
     const pending = (await cached(pages[0])).queue;
     expect(pending).toHaveLength(2);
-    expect(pending.some(item => (item.data as any).id === animals[30].id)).toBeTruthy();
+    expect(pending.some(item => (item.data as any).id === animals[33].id)).toBeTruthy();
     await contexts[0].setOffline(true);
-    expect((await cached(pages[0])).animals).toHaveLength(30);
+    expect((await cached(pages[0])).animals).toHaveLength(33);
     await upgrade();
     await contexts[0].setOffline(false);
     await expect.poll(async () => (await cached(pages[0])).queue.length, { timeout: 20_000 }).toBe(0);
@@ -81,7 +81,7 @@ test('two offline devices retain queued hidden writes and restore after Premium 
       expect((await cached(page)).animals).toHaveLength(35);
       expect((await cached(page)).health).toHaveLength(1);
     }
-    expect((await api(`/api/animals/${animals[30].id}`)).notes).toBe(`offline-edit-${animals[30].id}`);
+    expect((await api(`/api/animals/${animals[33].id}`)).notes).toBe(`offline-edit-${animals[33].id}`);
     expect((await api('/api/animals')).filter((row: any) => row.status === 'culled')).toHaveLength(3);
   } finally {
     await Promise.all(contexts.map(context => context.close()));
@@ -238,4 +238,99 @@ test('snapshots retain unsynced animals and apply edits to the mapped server rec
     { id: -201, tagId: 'LOCAL' },
     { id: 2, tagId: 'SYNCED', notes: 'queued update' },
   ]);
+});
+
+test('a full Free herd syncs the sale, replacement and later parent edit in order', async ({ browser, baseURL }) => {
+  if (!baseURL || !/^http:\/\/(127\.0\.0\.1|localhost):/.test(baseURL)) throw new Error('Local acceptance only');
+  const user = 'replacement-' + crypto.randomUUID();
+  const context = await browser.newContext({
+    extraHTTPHeaders: { 'x-test-user-id': user, 'x-test-device-id': 'replacement-device' },
+    serviceWorkers: 'block',
+  });
+  try {
+    const post = async (path: string, data: object) => {
+      const response = await context.request.post(baseURL + path, { data });
+      expect(response.ok(), path).toBeTruthy();
+      return response.json();
+    };
+    const checkout = await post('/api/billing/checkout-session', { productCode: 'premium_monthly' });
+    await post('/api/billing/test/checkout/' + checkout.sessionId + '/complete', {});
+    const sold = await post('/api/animals', { tagId: 'SALE', sex: 'ewe' });
+    for (let i = 1; i < 30; i++) await post('/api/animals', { tagId: 'HERD-' + i, sex: 'ewe' });
+    await post('/api/billing/test/simulate', { eventType: 'subscription.refunded' });
+    const blocked = await context.request.post(baseURL + '/api/animals', { data: { tagId: 'OVER', sex: 'ram' } });
+    expect(blocked.status()).toBe(403);
+    const page = await context.newPage();
+    await page.goto(baseURL + '/auth/login');
+    await page.evaluate(async owner => {
+      const db = await import(/* @vite-ignore */ '/src/lib/indexeddb.ts');
+      await db.setCurrentUserId(owner);
+      await import(/* @vite-ignore */ '/src/lib/sync-manager.ts');
+    }, user);
+    await context.setOffline(true);
+    await page.evaluate(async id => {
+      const db = await import(/* @vite-ignore */ '/src/lib/indexeddb.ts');
+      const edit = (patch: object) => db.addToSyncQueue({ entity: 'animals', action: 'update', data: { id, ...patch } });
+      await edit({ status: 'sold' });
+      const data = { tagId: 'REPLACEMENT', sex: 'ram' };
+      await db.savePendingAnimal({ id: -81, ...data }, {
+        entity: 'animals', action: 'create', tempId: -81, data, operationId: crypto.randomUUID(),
+      });
+      await edit({ sireId: -81 });
+      await edit({ notes: 'Keep this edit' });
+    }, sold.id);
+    await context.setOffline(false);
+    await expect.poll(() => page.evaluate(async () => {
+      const db = await import(/* @vite-ignore */ '/src/lib/indexeddb.ts');
+      return (await db.getPendingSyncItems()).length;
+    }), { timeout: 15_000 }).toBe(0);
+    const rows = await (await context.request.get(baseURL + '/api/animals')).json();
+    expect(rows.filter((row: any) => row.status === 'active')).toHaveLength(30);
+    const replacements = rows.filter((row: any) => row.tagId === 'REPLACEMENT');
+    expect(replacements).toHaveLength(1);
+    expect(rows.find((row: any) => row.id === sold.id)).toMatchObject({
+      status: 'sold', sireId: replacements[0].id, notes: 'Keep this edit',
+    });
+  } finally { await context.close(); }
+});
+
+test.describe('Historical animal display', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('legacy animal status casing and removed history use the correct herd filters', async ({ page, baseURL }) => {
+    if (!baseURL || !/^http:\/\/(127\.0\.0\.1|localhost):/.test(baseURL)) throw new Error('Local acceptance only');
+    page.setDefaultTimeout(20_000);
+    const account = await page.request.post(baseURL + '/api/auth/register', {
+      data: { email: 'history-' + crypto.randomUUID() + '@example.test', password: 'Local-history-acceptance-password', acceptedTerms: true },
+    });
+    expect(account.ok()).toBeTruthy();
+    for (const tagId of ['OLD-ACTIVE', 'OLD-REMOVED']) {
+      const response = await page.request.post(baseURL + '/api/animals', { data: { tagId, sex: 'ewe' } });
+      expect(response.ok()).toBeTruthy();
+    }
+    // Reproduce pre-normalization rows without rewriting existing farmer data.
+    let fixtureReads = 0;
+    await page.route('**/api/animals*', async route => {
+      if (new URL(route.request().url()).pathname !== '/api/animals') return route.continue();
+      const response = await route.fetch();
+      const rows = await response.json();
+      fixtureReads++;
+      await route.fulfill({ response, json: rows.map((row: any) => ({
+        ...row, status: row.tagId === 'OLD-ACTIVE' ? ' Active ' : 'Removed',
+      })) });
+    });
+    await page.goto(baseURL + '/animals');
+    await page.getByTestId('ribbon-total-herd').click();
+    await page.getByTestId('button-view-thumbnail').click();
+    const active = page.getByText('OLD-ACTIVE', { exact: true });
+    const removed = page.getByText('OLD-REMOVED', { exact: true });
+    await expect(active).toBeVisible();
+    expect(fixtureReads).toBeGreaterThan(0);
+    await expect(removed).toHaveCount(0);
+    await page.getByTestId('select-status-filter').click();
+    await page.getByRole('option', { name: 'Archived', exact: true }).click();
+    await expect(removed).toBeVisible();
+    await expect(active).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath('legacy-archive.png') });
+  });
 });

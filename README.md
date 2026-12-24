@@ -64,7 +64,8 @@ and N$799 annually.
 
 `migrations/0001_paytoday_annual_candidate.sql` is prepared only: no startup
 migration applies it. Apply/review only under separate deployment authority.
-Free includes the first 30 originally registered animals, including inactive ones.
+Free includes up to 30 active animals. Selling or culling an animal frees a slot and keeps its history visible.
+After downgrade, the first 30 active animals in registration order remain visible alongside inactive history.
 Printing and exports require Premium.
 Intent tokens are encrypted at rest; only order IDs/status and approved hosted
 checkout URLs may reach a client. Reconciliation uses the stored intent, never

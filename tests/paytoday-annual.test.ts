@@ -7,6 +7,10 @@ import { installedPayTodayContract, PayTodayAdapter } from "../server/paytoday-a
 import { applyBillingEvent, getEntitlementState, getBillingSubscriptionState, cancelBillingSubscription,
   createCheckoutSession, completeTestCheckoutSession } from "../server/commercial";
 import { BREEDLOG_PLANS } from "../shared/commercial";
+import { verifyBillingEventReplay } from "./helpers/billing-event-replay";
+
+test("simulator event keys are bounded and replays preserve payment state", () =>
+  verifyBillingEventReplay(new InMemoryStorage()));
 
 for (const outcome of ["success", "timeout", "malformed", "non-2xx"] as const) {
   test(`lookup diagnostics omit secret URLs on ${outcome}`, async () => {

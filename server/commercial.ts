@@ -1,3 +1,4 @@
+import { countsAsActive, normalizeAnimalStatus } from "@shared/animal-status";
 import crypto from "crypto";
 import { z } from "zod";
 import type { IStorage } from "./storage";
@@ -121,7 +122,7 @@ export type UsageState = {
 export type DowngradeProjection<T extends { id: number; createdAt?: Date | string | null; status?: string | null }> = {
   visible: T[];
   hidden: T[];
-  rule: "first_30_originally_added";
+  rule: "first_30_active_with_inactive_history";
 };
 
 export type BillingProductCode = "premium_monthly" | "premium_annual" | "addon_pdf_250";
@@ -239,7 +240,12 @@ function settingKeyForUsage(accountId: string, month: string): string {
 }
 
 function settingKeyForBillingEvent(provider: string, providerEventId: string): string {
-  return `${BILLING_EVENT_PREFIX}${provider}:${providerEventId}`;
+  const legacy = `${BILLING_EVENT_PREFIX}${provider}:${providerEventId}`;
+  // Keep every previously storable key readable. Longer IDs use a colon-free
+  // suffix so they cannot collide with the legacy provider:event namespace.
+  if (Array.from(legacy).length <= 64) return legacy;
+  const digest = crypto.createHash("sha256").update(JSON.stringify([provider, providerEventId])).digest("base64url");
+  return BILLING_EVENT_PREFIX + digest.slice(0, 64 - BILLING_EVENT_PREFIX.length);
 }
 
 function settingKeyForSubscription(accountId: string): string {
@@ -560,6 +566,7 @@ async function cancelBillingSubscriptionLocked(storage: SimulatorSettings, accou
   }
   await assertSimulatorMayMutate(storage, accountId, subscription.provider);
   const now = options.now ?? new Date();
+  if (options.atPeriodEnd === false && subscription.status === "cancelled") return subscription;
   const updated: BillingSubscriptionState = {
     ...subscription,
     cancelAtPeriodEnd: options.atPeriodEnd !== false,
@@ -596,6 +603,13 @@ async function simulateBillingProviderEventLocked(storage: SimulatorSettings, ac
   await assertSimulatorMayMutate(storage, accountId);
   const subscription = await getBillingSubscriptionState(storage, accountId);
   const now = input.now ?? new Date();
+  const provider = subscription?.provider ?? "test-provider";
+  const providerEventId = input.providerEventId ??
+    `evt_${input.eventType}_${now.getTime()}_${crypto.createHash("sha256").update(accountId).digest("base64url")}`;
+  // Deduplicate before updating the term or audit trail, under the same lock.
+  if (await storage.getSystemSetting(settingKeyForBillingEvent(provider, providerEventId))) {
+    return { entitlement: await getEntitlementState(storage, accountId), subscription };
+  }
   const planId = subscription && input.eventType === "subscription.renewed"
     ? BILLING_CATALOG[subscription.productCode]?.planId ?? subscription.planId
     : subscription?.planId ?? "free";
@@ -622,8 +636,7 @@ async function simulateBillingProviderEventLocked(storage: SimulatorSettings, ac
     await saveBillingSubscriptionState(storage, nextSubscription);
   }
   const entitlement = (await applyBillingEventLocked(storage, {
-    provider: subscription?.provider ?? "test-provider",
-    providerEventId: input.providerEventId ?? `evt_${input.eventType}_${now.getTime()}`,
+    provider, providerEventId,
     accountId,
     eventType: input.eventType,
     planId,
@@ -680,19 +693,18 @@ export async function setInternalTestEntitlement(storage: IStorage, accountId: s
   return state;
 }
 
-export async function assertCanCreateAnimal(storage: IStorage, accountId: string, reactivation = false): Promise<void> {
+export async function assertCanCreateAnimal(storage: IStorage, accountId: string): Promise<void> {
   const entitlement = await getEntitlementState(storage, accountId);
   if (isInternalTestEntitlement(entitlement)) return; // internal test — unlimited animals
   const plan = getBreedLogPlan(entitlement.planId);
   const activeLimit = plan.limits.activeAnimals;
   if (activeLimit === "unlimited") return;
   const animals = await storage.getAnimals(accountId);
-  const count = reactivation ? animals.filter(animal => (animal.status ?? "active") === "active").length : animals.length;
+  const count = animals.filter(animal => countsAsActive(animal.status)).length;
   if (count >= activeLimit) {
     throw new EntitlementDeniedError(
       "ACTIVE_ANIMAL_LIMIT_REACHED",
-      reactivation ? `Free accounts may have up to ${activeLimit} active animals.`
-        : `Free includes the first ${activeLimit} originally registered animals, including inactive ones.`,
+      `Free accounts may have up to ${activeLimit} active animals. Inactive history is retained.`,
     );
   }
 }
@@ -706,8 +718,9 @@ export async function createAnimalWithinLimit(
       const existing = await locked.getAnimalByClientId(accountId, input.clientId);
       if (existing) return { animal: existing, created: false };
     }
-    await assertCanCreateAnimal(locked, accountId);
-    return { animal: await locked.createAnimal(accountId, input), created: true };
+    const status = normalizeAnimalStatus(input.status);
+    if (countsAsActive(status)) await assertCanCreateAnimal(locked, accountId);
+    return { animal: await locked.createAnimal(accountId, { ...input, status }), created: true };
   });
 }
 
@@ -718,17 +731,18 @@ export async function updateAnimalWithinLimit(
   return storage.withAnimalWriteLock(accountId, async locked => {
     const existing = await locked.getAnimal(accountId, animalId);
     if (!existing) return undefined;
-    if ((existing.status ?? "active") !== "active" && (input.status ?? existing.status ?? "active") === "active") {
-      await assertCanCreateAnimal(locked, accountId, true);
+    if (!countsAsActive(existing.status) && input.status !== undefined && countsAsActive(input.status)) {
+      await assertCanCreateAnimal(locked, accountId);
     }
-    return locked.updateAnimal(accountId, animalId, input);
+    return locked.updateAnimal(accountId, animalId, input.status === undefined
+      ? input : { ...input, status: normalizeAnimalStatus(input.status) });
   });
 }
 
 export function projectDowngradedAnimalVisibility<T extends { id: number; createdAt?: Date | string | null; status?: string | null }>(
   animals: T[],
 ): DowngradeProjection<T> {
-  const registeredAnimals = [...animals].sort((a, b) => {
+  const registeredAnimals = animals.filter(animal => countsAsActive(animal.status)).sort((a, b) => {
     const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
     const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
     return aTime - bTime || a.id - b.id;
@@ -736,10 +750,13 @@ export function projectDowngradedAnimalVisibility<T extends { id: number; create
   const visibleIds = new Set(registeredAnimals
     .slice(0, BREEDLOG_PLANS.free.limits.activeAnimals as number)
     .map(animal => animal.id));
+  for (const animal of animals) {
+    if (!countsAsActive(animal.status)) visibleIds.add(animal.id);
+  }
   return {
     visible: animals.filter((animal) => visibleIds.has(animal.id)),
     hidden: animals.filter((animal) => !visibleIds.has(animal.id)),
-    rule: "first_30_originally_added",
+    rule: "first_30_active_with_inactive_history",
   };
 }
 
