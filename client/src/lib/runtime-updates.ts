@@ -56,8 +56,24 @@ export async function registerBreedLogServiceWorker() {
   const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   attachRegistration(registration);
 
+  let controlled = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (controllerRefreshTriggered) return;
+    if (!navigator.serviceWorker.controller || controllerRefreshTriggered) return;
+    if (!controlled) {
+      // The first install claims the open page. Warm the already-loaded public
+      // bundles through the worker without discarding signup or field input.
+      controlled = true;
+      const assets = new Set(["/brand/breedlog-flock.png", "/brand/fonts/dmsans/dmsans.ttf",
+        "/brand/fonts/inter/inter.ttf", "/brand/fonts/chivo/chivo.ttf"]);
+      document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>(
+        'script[type="module"][src],link[rel="modulepreload"],link[rel="stylesheet"]',
+      ).forEach(node => {
+        const url = new URL(node instanceof HTMLScriptElement ? node.src : node.href, location.href);
+        if (url.origin === location.origin && /^\/assets\/[\w.-]+\.(?:js|css)$/.test(url.pathname)) assets.add(url.pathname);
+      });
+      for (const asset of assets) void fetch(asset).catch(() => undefined);
+      return;
+    }
     controllerRefreshTriggered = true;
     window.location.reload();
   });

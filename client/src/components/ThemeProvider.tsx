@@ -9,9 +9,9 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "light",
+  theme: "dark",
   setTheme: () => {},
-  resolvedTheme: "light",
+  resolvedTheme: "dark",
 });
 
 const STORAGE_KEY = "breedlog_theme";
@@ -29,9 +29,9 @@ function applyTheme(resolved: "light" | "dark") {
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     try {
-      return (localStorage.getItem(STORAGE_KEY) as ThemeMode) ?? "light";
+      return (localStorage.getItem(STORAGE_KEY) as ThemeMode) ?? "dark";
     } catch {
-      return "light";
+      return "dark";
     }
   });
 

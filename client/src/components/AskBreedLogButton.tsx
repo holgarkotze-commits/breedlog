@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 import { Bot } from "lucide-react";
 import { useAIAssistant } from "@/lib/ai-assistant-context";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,8 @@ export function AskSectionButton({
   className?: string;
 }) {
   const { openPanel } = useAIAssistant();
+  const isTrial = useFreePlan();
+  if (isTrial) return null;
 
   return (
     <button

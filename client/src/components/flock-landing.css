@@ -1,0 +1,215 @@
+/* Use the original presentation artwork as a sprite so that the brand, product
+   preview and illustrations share a single request and retain their exact detail. */
+.flock-logo, .flock-phones, .flock-icon {
+  display: block;
+  background-image: url("/brand/breedlog-flock.png");
+  background-repeat: no-repeat;
+}
+.flock-logo {
+  width: clamp(205px, 21.4vw, 347px);
+  aspect-ratio: 660 / 190;
+  background-size: 253.333% auto;
+  background-position: 5.93% 10.5%;
+  clip-path: polygon(0 0,100% 0,100% 68%,88% 68%,88% 100%,0 100%);
+  mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent);
+}
+.flock-page, .flock-account, .flock-dialog {
+  --gold: #ffc54d;
+  --ink: #030a16;
+  color: #fbfcff;
+  background: var(--ink);
+  font-family: "DM Sans", Inter, system-ui, sans-serif;
+}
+.flock-page { min-height: 100svh; }
+.flock-wrap {
+  width: min(93%, 1480px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
+  container-type: inline-size;
+}
+.flock-header, .flock-header nav, .flock-start, .flock-topics, .flock-topics button, .flock-wrap footer {
+  display: flex;
+  align-items: center;
+}
+.flock-header {
+  justify-content: space-between;
+  border-bottom: 1px solid #e49f26;
+  padding: .45cqw .55cqw;
+}
+.flock-header nav { gap: 4.1cqw; font-size: clamp(16px, 1.42cqw, 21px); font-weight: 700; }
+.flock-page :is(a,button):focus-visible, .flock-dialog a:focus-visible {
+  outline: 3px solid #fff; outline-offset: 4px; border-radius: 7px;
+}
+.flock-header nav :is(a,button):not(.flock-start):hover, .flock-wrap footer a:hover { color: var(--gold); }
+.flock-start, .flock-account .rugged-btn {
+  color: #080e17;
+  background: linear-gradient(178deg, #ffda78 0%, #ffc64e 31%, #efa312 100%);
+  border: 1px solid #ffe29a;
+  box-shadow: 0 7px 24px #0004, inset 0 -2px 3px #bf70054a;
+}
+.flock-start {
+  display: inline-flex;
+  justify-content: center;
+  gap: .45em;
+  padding: .62em 1.25em;
+  border-radius: .54em;
+  font-size: clamp(19px, 2.18cqw, 32px);
+  font-weight: 800;
+  letter-spacing: -.024em;
+  line-height: 1.18;
+  transition: filter .15s ease;
+}
+.flock-start:hover { filter: brightness(1.09); }
+.flock-start svg { width: 1.2em; height: 1.2em; stroke-width: 2.5; }
+.flock-header .flock-start { font-size: 1.06em; padding: .5em .87em; }
+.flock-hero { display: grid; grid-template-columns: 48% 52%; align-items: center; }
+.flock-copy { padding: 2.6cqw 0 1.5cqw 1.65cqw; position: relative; z-index: 1; }
+.flock-copy h1 {
+  margin: 0;
+  font: 800 5.85cqw/1.08 "DM Sans", Inter, system-ui, sans-serif;
+  letter-spacing: -.038em;
+  scroll-margin-top: 24px;
+}
+.flock-copy h1 span {
+  color: var(--gold);
+  background: linear-gradient(170deg, #ffe594 14%, #ffca4c 52%, #df8804 92%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.flock-copy p { font-size: clamp(17px, 1.92cqw, 28px); line-height: 1.37; max-width: 39cqw; margin: 1.45cqw 0 2.3cqw; }
+.flock-copy small { display: block; margin: .95cqw 0 0 .18em; font-size: clamp(14px, 1.48cqw, 22px); }
+.flock-copy small span { margin: 0 .2em; color: var(--gold); }
+.flock-preview { position: relative; margin: 0; }
+@media (min-width: 961px) {
+  .flock-preview { width: 94%; }
+  .flock-wrap { max-width: min(1480px, max(1100px, 143svh)); }
+}
+.flock-phones {
+  width: 100%;
+  aspect-ratio: 914 / 852;
+  background-size: 182.93% auto;
+  background-position: right 37%;
+  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 98%, transparent), linear-gradient(transparent, #000 5%, #000 96%, transparent);
+  mask-composite: intersect;
+}
+.flock-preview figcaption {
+  text-align: center;
+  font-size: clamp(11px, .93cqw, 14px);
+  color: #bbc3cf;
+  padding: .45em 0 .8em;
+}
+.flock-topics {
+  position: relative;
+  padding: 1.9cqw 2.2cqw 2.4cqw;
+  border-bottom: 1px solid #ffb123;
+  border-radius: 0 0 6cqw 6cqw;
+}
+.flock-topics::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--gold) 18% 82%, transparent);
+}
+.flock-topics button {
+  flex: 1;
+  gap: 1.7cqw;
+  justify-content: center;
+  text-align: left;
+  font-size: clamp(14px, 1.35cqw, 20px);
+  line-height: 1.4;
+}
+.flock-topics button + button { border-left: 1px solid #e9a52d; }
+.flock-topics strong { display: block; font-size: 1.43em; font-weight: 750; letter-spacing: -.02em; margin-bottom: .14em; }
+.flock-topics button:is(:hover, [aria-pressed=true]) strong { color: var(--gold); }
+.flock-icon {
+  width: 5.2cqw;
+  aspect-ratio: 76 / 66;
+  background-size: 2200% auto;
+  background-position-y: 74%;
+  flex: none;
+}
+.flock-lambing { background-position-x: 17.24%; }
+.flock-growth { background-position-x: 6.27%; }
+.flock-health { background-position-x: 28.07%; }
+.flock-wrap footer { justify-content: center; gap: 3cqw; padding: 1.85cqw 0; font-size: clamp(14px, 1.14cqw, 17px); }
+.flock-wrap footer strong { letter-spacing: .18em; color: var(--gold); border-right: 1px solid currentColor; padding-right: 2.5cqw; }
+.flock-dialog {
+  width: min(92vw, 510px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  border: 1px solid #735d31;
+  border-radius: 18px;
+  padding: 32px 26px;
+  font-size: 16px;
+}
+.flock-dialog h2 { font: 750 26px/1.15 "DM Sans", sans-serif; max-width: 95%; }
+.flock-dialog p { color: #ced7e3; line-height: 1.5; }
+.flock-dialog li { margin-block: .7em; }
+.flock-dialog strong { color: var(--gold); }
+.flock-dialog .flock-start { font-size: 20px; }
+.flock-account {
+  --background: 217 56% 8%; --foreground: 215 32% 97%;
+  --card: 217 50% 10%; --card-foreground: 215 32% 97%;
+  --primary: 42 100% 66%; --primary-foreground: 218 60% 6%;
+  --secondary: 217 33% 20%; --secondary-foreground: 215 32% 97%;
+  --muted-foreground: 214 22% 79%; --border: 217 29% 31%; --card-border: 40 42% 36%;
+  --input: 217 27% 42%; --ring: 42 100% 66%; --destructive: 0 99% 75%;
+  color-scheme: dark;
+}
+.flock-account aside { background: #040c1a; }
+.flock-account .flock-logo { width: min(100%, 315px); }
+.flock-account h1 span { color: var(--gold); }
+@media (max-width: 960px) {
+  .flock-topics button { gap: 1cqw; padding: 0 1.25cqw; }
+  .flock-topics strong { font-size: 1.22em; }
+  .flock-header nav { gap: 2.4cqw; }
+  .flock-copy p { max-width: 43cqw; }
+}
+@media (max-width: 760px) {
+  .flock-wrap { width: min(92%, 540px); }
+  .flock-header { padding: 12px 0; }
+  .flock-header .flock-logo { width: min(48cqw, 212px); }
+  .flock-header .flock-start { display: none; }
+  .flock-header nav { gap: 3.4cqw; font-size: clamp(13px, 3.7cqw, 16px); }
+  .flock-header nav a { display: inline-flex; align-items: center; color: var(--gold); }
+  .flock-hero { display: flex; flex-direction: column; }
+  .flock-header nav :is(button, a) { white-space: nowrap; }
+  .flock-copy { padding: 8cqw 0 2cqw; text-align: center; width: 100%; }
+  .flock-copy h1 { font-size: 11.4cqw; }
+  .flock-copy p { font-size: clamp(16px, 4.5cqw, 20px); max-width: 33em; margin: 4cqw auto 5cqw; text-wrap: balance; }
+  .flock-copy .flock-start { font-size: clamp(17px, 5.2cqw, 23px); min-height: 52px; }
+  .flock-copy small { margin: 2.2cqw 0 0; }
+  .flock-preview { width: min(95%, 400px); }
+  .flock-preview figcaption { font-size: 12px; text-wrap: balance; }
+  .flock-topics { flex-direction: column; padding: 5px 6cqw; }
+  .flock-topics button { width: 100%; justify-content: flex-start; padding: 17px 2cqw; gap: 6cqw; font-size: 15px; }
+  .flock-topics button + button { border: none; border-top: 1px solid #ffffff24; }
+  .flock-icon { width: 13cqw; max-width: 60px; }
+  .flock-wrap footer { flex-wrap: wrap; gap: 5cqw; padding: 16px 0 24px; }
+  .flock-wrap footer strong { text-align: center; width: 100%; border: none; padding: 0; }
+  .flock-account aside { padding: 18px 24px; }
+  .flock-account section > div:first-child { font-size: 12px; margin-bottom: 16px; }
+  .flock-account section > div:first-child span { font-size: 12px; }
+  .flock-account section > div:first-child span:last-child { display: none; }
+  .flock-account .flock-logo { width: 218px; margin: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.flock-page) { scroll-behavior: auto; }
+}
+@media (forced-colors: active) {
+  .flock-copy h1 span { -webkit-text-fill-color: currentColor; }
+}
+
+.flock-account .rugged-card { background: hsl(var(--card)); }
+.flock-account .rugged-card::after { display: none; }
+.flock-account .text-destructive { color: #ff9999; }
+.flock-account .flock-logo { max-width: 100%; }
+.flock-account input, .flock-account textarea { color: #fff; }
+.flock-account .flock-logo, .flock-logo { background-color: #030a16; }
+.flock-account [role=checkbox] { min-width: 20px; min-height: 20px; }
+.flock-account button { white-space: normal; }
+.flock-page a, .flock-page button { touch-action: manipulation; }

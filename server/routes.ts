@@ -1652,7 +1652,10 @@ export async function registerRoutes(
       const events = await storage.getFlockHealthEvents(userId);
       const permitted = await Promise.all(events.map(async event => {
         const treatments = await storage.getFlockHealthTreatments(userId, event.id);
-        return treatments.every(row => isAnimalVisible(visibility, row.animalId)) ? event : null;
+        // Use the original treatment membership, even after a sale or a new arrival.
+        return treatments.every(row => isAnimalVisible(visibility, row.animalId))
+          ? { ...event, treatments: treatments.map(({ animalId }) => ({ animalId })) }
+          : null;
       }));
       res.json(permitted.filter(Boolean));
     } catch (err: any) {

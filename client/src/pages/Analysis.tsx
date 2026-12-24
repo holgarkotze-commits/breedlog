@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 /*
  * BreedLog Data tab (route: /analysis and /data).
  *
@@ -639,6 +640,7 @@ function Section8Quality({ q }: { q: DataInsights["dataQuality"] }) {
 /* ──────────────────────────────────────────────────────────────────────── */
 
 export default function Analysis() {
+  const isTrial = useFreePlan();
   const { animals, breedingEvents, performanceRecords, healthRecords, isLoading } = useAnalysisBundle();
   const { data: farmSettings } = useFarmSettings();
   const [season, setSeason] = useState<string>("all");
@@ -822,11 +824,11 @@ export default function Analysis() {
               <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary text-[10px]">Live</Badge>
             </div>
             <p className="text-xs text-muted-foreground md:text-sm">
-              Real metrics from your real BreedLog records. Tap a section to expand.
+              Choose a section to explore your flock records.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button
+            {!isTrial && <Button
               variant="outline"
               size="sm"
               onClick={() => pdfExport.openDialog("analysis")}
@@ -835,7 +837,7 @@ export default function Analysis() {
             >
               <FileText className="h-3.5 w-3.5" />
               Export Report
-            </Button>
+            </Button>}
             <Dna className="h-7 w-7 text-primary md:h-8 md:w-8" />
           </div>
         </div>

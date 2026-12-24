@@ -1,5 +1,7 @@
+import { useFlockHealthEvents } from "@/hooks/use-flock-health";
+import { useFreePlan } from "@/lib/plan-context";
 import { authorizeExport } from "@/lib/export-access";
-import { useRoute, useLocation } from "wouter";
+import { Link, useRoute, useLocation } from "wouter";
 import { useAnimal, useFamilyTree, useUpdateAnimal, useAnimals, useAnimalImages, useUploadAnimalImage, useDeleteAnimalImage, useRemoveFromHerd } from "@/hooks/use-animals";
 import { usePerformanceRecords, useHealthRecords, useCreatePerformanceRecord } from "@/hooks/use-records";
 import { useFarmSettings } from "@/hooks/use-farm-settings";
@@ -118,6 +120,7 @@ function ZoomableImagePreview({ src, alt, onClose }: { src: string; alt: string;
 }
 
 export default function AnimalDetail() {
+  const isFree = useFreePlan();
   const [, params] = useRoute("/animals/:id");
   const id = parseInt(params?.id || "0");
   const { data: animal, isLoading } = useAnimal(id);
@@ -209,7 +212,7 @@ export default function AnimalDetail() {
                   <LogOut className="w-3.5 h-3.5 mr-1.5" /> Remove
                 </Button>
               )}
-              <ExportProfileButton animal={animal} farmSettings={farmSettings} />
+              {!isFree && <ExportProfileButton animal={animal} farmSettings={farmSettings} />}
             </div>
           </div>
           
@@ -881,7 +884,7 @@ function PerformanceView({ animalId }: { animalId: number }) {
 
     return (
         <Card className="bg-card rugged-card">
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle className="text-lg">Weight History</CardTitle>
                 <div className="flex gap-2">
                     <Input 
@@ -912,7 +915,11 @@ function PerformanceView({ animalId }: { animalId: number }) {
 }
 
 function HealthView({ animalId }: { animalId: number }) {
-    const { data: records } = useHealthRecords(animalId);
+    const { data: records, isLoading, isError } = useHealthRecords(animalId);
+    const flock = useFlockHealthEvents();
+    const linked = (flock.data ?? [])
+        .filter(event => event.treatments?.some(t => t.animalId === animalId))
+        .sort((a, b) => b.eventDate.localeCompare(a.eventDate));
     return (
         <Card className="bg-card rugged-card">
             <CardHeader><CardTitle className="text-lg">Health Log</CardTitle></CardHeader>
@@ -924,7 +931,15 @@ function HealthView({ animalId }: { animalId: number }) {
                             <p className="text-sm text-muted-foreground">{format(new Date(rec.date), "dd MMM yyyy")} • {rec.medication}</p>
                         </div>
                     ))}
-                    {(!records || records.length === 0) && <p className="text-muted-foreground text-center py-4">No health records.</p>}
+                    {linked.map(event => (
+                        <Link key={event.id} href={`/health/${event.id}`} className="block border-l-2 border-primary pl-4 py-1">
+                            <p className="font-bold">{event.eventName}</p>
+                            <p className="text-sm text-muted-foreground">{format(new Date(event.eventDate), "dd MMM yyyy")} • {event.productName}</p>
+                        </Link>
+                    ))}
+                    {isError || flock.isError ? <p role="alert">Some records could not be loaded. Reconnect to refresh the health log.</p>
+                        : isLoading || flock.isLoading ? <p>Loading records…</p>
+                        : !records?.length && !linked.length && <p className="text-muted-foreground text-center py-4">No linked health records.</p>}
                 </div>
             </CardContent>
         </Card>

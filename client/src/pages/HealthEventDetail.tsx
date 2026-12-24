@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 import {
   getCanonicalPortraitCSS,
   renderExportHeader,
@@ -39,9 +40,8 @@ export default function HealthEventDetail() {
 
   const getAnimalById = (id: number) => animals?.find(a => a.id === id);
 
-  const treatmentAnimals = event?.treatments?.map(t => getAnimalById(t.animalId)).filter(Boolean) || [];
-  const activeAnimals = animals?.filter(a => a.status === 'active') || [];
-  const eventAnimals = event?.treatAllAnimals ? activeAnimals : treatmentAnimals;
+  const isFree = useFreePlan();
+  const eventAnimals = event?.treatments?.map(t => getAnimalById(t.animalId)).filter(Boolean) || [];
 
   const exportPDF = async () => {
     if (!event) return;
@@ -76,7 +76,7 @@ export default function HealthEventDetail() {
         ${field("Dosage", event.dose)}
         ${field("Route", event.route)}
         ${field("Administrator", (event as any).administrator)}
-        ${field("Animals Treated", event.treatAllAnimals ? `All active (${eventAnimals.length})` : `${eventAnimals.length} selected`)}
+        ${field("Animals Treated", event.treatAllAnimals ? `Whole flock, linked tags (${eventAnimals.length})` : `${eventAnimals.length} selected`)}
         ${field("Withdrawal Date", (event as any).withdrawalDate)}
         ${field("Follow-up Date", event.nextFollowUpDate ? format(new Date(event.nextFollowUpDate), "dd/MM/yyyy") : null)}
       </div>
@@ -160,7 +160,7 @@ export default function HealthEventDetail() {
               {event.withdrawalPeriodNotes && <Badge variant="outline">Withdrawal notes recorded</Badge>}
             </div>
           </div>
-          <DropdownMenu>
+          {!isFree && <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-export-health-event">
                 <Download className="w-4 h-4 mr-2" /> Export
@@ -171,7 +171,7 @@ export default function HealthEventDetail() {
                 <FileText className="w-4 h-4 mr-2" /> Export PDF
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
@@ -224,10 +224,10 @@ export default function HealthEventDetail() {
               {event.treatAllAnimals ? (
                 <div className="text-center py-4">
                   <Badge className="bg-green-900/30 text-green-400 border-green-700">
-                    All Active Animals Treated
+                    Whole-flock event
                   </Badge>
                   <p className="text-xs text-muted-foreground mt-2">
-                    {eventAnimals.length} animals at time of treatment
+                    {eventAnimals.length} animals linked to this record
                   </p>
                 </div>
               ) : (
