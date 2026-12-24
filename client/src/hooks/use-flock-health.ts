@@ -15,9 +15,10 @@ export function useFlockHealthEvents() {
   const { isOnline } = useNetworkStatus();
 
   return useQuery<HealthSummary[]>({
+    networkMode: "always",
     queryKey: ["/api/flock-health-events"],
     queryFn: async () => {
-      if (!isOnline) {
+      if (!navigator.onLine || !isOnline) {
         console.log('[useFlockHealthEvents] Offline - fetching from IndexedDB');
         return await getAllFromStore<HealthSummary>('flockHealthEvents');
       }
@@ -98,9 +99,10 @@ export function useFlockHealthEvent(id: number) {
   const { isOnline } = useNetworkStatus();
 
   return useQuery<FlockHealthEventWithTreatments>({
+    networkMode: "always",
     queryKey: ["/api/flock-health-events", id],
     queryFn: async () => {
-      if (!isOnline || id < 0) {
+      if (!navigator.onLine || !isOnline || id < 0) {
         console.log('[useFlockHealthEvent] Offline - fetching from IndexedDB');
         const events = await getAllFromStore<HealthSummary>('flockHealthEvents');
         const event = events.find(e => e.id === id);

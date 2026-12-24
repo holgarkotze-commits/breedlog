@@ -123,6 +123,20 @@ test("Free workspace displays real herd totals, current weights and usable farm 
   await expect(page.getByRole("link", { name: /Flock check/ })).toBeVisible();
   await expect(page.getByText("Ram only")).toHaveCount(0);
   await expect(page.getByTestId("button-export-profile")).toHaveCount(0);
+  // A direct load has no React Query history. Go offline before opening Health.
+  await page.reload();
+  await expect(page.getByTestId("tab-health")).toBeVisible();
+  await page.context().setOffline(true);
+  try {
+    await page.getByTestId("tab-health").click();
+    await expect(page.getByRole("link", { name: /Flock check/ })).toBeVisible();
+    await expect(page.getByText("Ram only")).toHaveCount(0);
+    await page.getByRole("link", { name: /Flock check/ }).click();
+    await expect(page.getByTestId("text-event-name")).toHaveText("Flock check");
+    await expect(page.getByTestId("link-animal-" + animalId("SOLD-501"))).toBeVisible();
+  } finally {
+    await page.context().setOffline(false);
+  }
   await page.goto("/animals/" + animalId("LAMB-301"));
   await expect(page.getByText("EWE-101", { exact: true }).first()).toBeVisible();
   await page.getByTestId("tab-weights").click();

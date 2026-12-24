@@ -15,6 +15,7 @@ export function useNetworkStatus() {
     queryClient.invalidateQueries({ queryKey: ['/api/breeding-events'] });
     queryClient.invalidateQueries({ queryKey: ['/api/mating-groups'] });
     queryClient.invalidateQueries({ queryKey: ['/api/health-records'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/flock-health-events'] });
     queryClient.invalidateQueries({ queryKey: ['/api/performance-records'] });
     queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
     queryClient.invalidateQueries({ queryKey: ['/api/farm-settings'] });

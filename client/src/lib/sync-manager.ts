@@ -428,6 +428,7 @@ class SyncManager {
       { url: '/api/mating-groups', store: 'matingGroups' },
       { url: '/api/farm-settings', store: 'farmSettings' },
       { url: '/api/health-records', store: 'healthRecords' },
+      { url: '/api/flock-health-events', store: 'flockHealthEvents' },
       { url: '/api/performance-records', store: 'performanceRecords' },
       { url: '/api/documents', store: 'documents' },
     ];

@@ -63,7 +63,8 @@ export async function registerBreedLogServiceWorker() {
       // The first install claims the open page. Warm the already-loaded public
       // bundles through the worker without discarding signup or field input.
       controlled = true;
-      const assets = new Set(["/brand/breedlog-flock.png"]);
+      const assets = new Set(["/brand/breedlog-flock.png", "/brand/fonts/dmsans/dmsans.ttf",
+        "/brand/fonts/inter/inter.ttf", "/brand/fonts/chivo/chivo.ttf"]);
       document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>(
         'script[type="module"][src],link[rel="modulepreload"],link[rel="stylesheet"]',
       ).forEach(node => {

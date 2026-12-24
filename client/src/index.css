@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Chivo:wght@400;700;900&family=Inter:wght@400;500;600;700&display=swap');
+/* Variable fonts distributed under the adjacent SIL Open Font Licenses. */
+@font-face { font-family: "DM Sans"; src: url("/brand/fonts/dmsans/dmsans.ttf") format("truetype"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/brand/fonts/inter/inter.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Chivo"; src: url("/brand/fonts/chivo/chivo.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
 
 @tailwind base;
 @tailwind components;
