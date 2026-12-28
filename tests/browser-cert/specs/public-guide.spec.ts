@@ -62,39 +62,63 @@ test("all tour screens load and both PDFs download, including an offline install
   const dialog = page.getByRole("dialog");
   const choose = dialog.getByLabel("Choose slide");
   const chapters: {id:string;title:string;photo?:{alt:string;file:string}}[] =
-    JSON.parse(await readFile("client/src/content/field-guide.json", "utf8"));
+    JSON.parse(await readFile("client/src/content/flock-tour.json", "utf8"));
   expect(chapters.length).toBeGreaterThanOrEqual(39);
+  const guide = JSON.parse(await readFile("client/src/content/field-guide.json","utf8"));
+  expect(chapters.map(c=>c.id)).toEqual(guide.map((c: {id:string})=>c.id));
+  const files = chapters.flatMap(c=>c.photo ? [c.photo.file] : []);
+  expect(files.length).toBeGreaterThanOrEqual(34);
+  expect(new Set(files).size).toBe(files.length);
+  const stage = dialog.locator('.tour-stage[aria-hidden="false"]');
   await expect(choose.locator("option")).toHaveCount(chapters.length);
   await expect(choose.getByRole("option", { name: /Ask BREEDLOG/ })).toHaveCount(1);
   await page.keyboard.press("ArrowRight");
   await expect(choose).toHaveValue("1");
+  await stage.hover();
+  await page.mouse.wheel(0, 130);
+  await expect(choose).toHaveValue("2");
+  await page.keyboard.press("Home");
+  await expect(choose).toHaveValue("0");
   for (const width of [360, 1440]) {
     await page.setViewportSize({width, height: 820});
     for (let i=0;i<chapters.length;i++) {
       await choose.selectOption(String(i));
-      await expect(dialog.locator(".tour-text h3")).toHaveText(chapters[i].title);
-      if (chapters[i].id === "ask") await expect(dialog.locator(".tour-text")).toContainText("unavailable on Free");
+      await expect(stage.locator(".tour-text h3")).toHaveText(chapters[i].title);
+      if (chapters[i].id === "ask") await expect(stage.locator(".tour-text")).toContainText("unavailable on Free");
       const photo = chapters[i].photo;
-      if (photo) await expect(dialog.getByAltText(photo.alt, {exact:true})).toHaveAttribute("src", "/guide/flock/" + photo.file);
-      await dialog.locator("img").evaluateAll(images => Promise.all(images.map(img => (img as HTMLImageElement).decode())));
-      await expect(dialog.locator(".tour-stage > img")).toHaveAttribute("src", "/guide/" + chapters[i].id + ".png");
+      if (photo) await expect(stage.getByAltText(photo.alt, {exact:true})).toHaveAttribute("src", "/guide/tour/" + photo.file);
+      await stage.locator("img").evaluateAll(images => Promise.all(images.map(img => (img as HTMLImageElement).decode())));
+      await expect(stage.locator(".tour-screen img")).toHaveAttribute("src", "/guide/tour/screens/" + chapters[i].id + ".png");
+      expect(await stage.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
       expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
     }
   }
   await dialog.getByLabel("Restart tour").click();
   await expect(choose).toHaveValue("0");
+  await stage.getByLabel("Enlarge photograph").click();
+  await expect(page.getByRole("dialog",{name:"Photograph"})).toBeVisible();
+  await page.keyboard.press("Escape");
+  await stage.getByLabel("Enlarge app screen").click();
+  await expect(page.getByRole("dialog",{name:"App screen"})).toBeVisible();
+  await page.keyboard.press("Escape");
+  await dialog.getByLabel("Tour progress").focus();
+  await page.keyboard.press("End");
+  await expect(choose).toHaveValue(String(chapters.length-1));
+  await dialog.locator(".tour-track").evaluate(el => el.scrollLeft = 2 * el.clientWidth);
+  await expect(choose).toHaveValue("2");
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {timeout:15000}).toBe(true);
   await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
   await expect.poll(() => page.evaluate(async () => (await caches.match("/guide/za/BREEDLOG-manual.pdf"))?.headers.get("content-type")), {timeout:15000}).toContain("application/pdf");
   for (const key of ["tour","manual"]) {
     if (key === "manual") await page.context().setOffline(true);
     const file = "BREEDLOG-" + key + ".pdf";
+    const folder = key === "tour" ? "tour" : "za";
     const download = page.waitForEvent("download", {timeout:10000});
-    await dialog.locator('a[href="/guide/za/' + file + '"]').click();
+    await dialog.locator('a[href="/guide/' + folder + '/' + file + '"]').click();
     const saved = await download;
     expect(saved.suggestedFilename()).toBe(file);
     const pdf = await readFile(await saved.path());
     expect(pdf.subarray(0,5).toString()).toBe("%PDF-");
-    expect(pdf.equals(await readFile("client/public/guide/za/" + file))).toBe(true);
+    expect(pdf.equals(await readFile("client/public/guide/" + folder + "/" + file))).toBe(true);
   }
 });

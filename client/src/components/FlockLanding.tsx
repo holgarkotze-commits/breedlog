@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { LegalDialog, SupportDialog, TourDialog } from "./FlockDialogs";
+import { LegalDialog, SupportDialog } from "./FlockDialogs";
+import { TourDialog } from "./TourDialog";
 import { ArrowRight, Pause, Play } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FlockLogo } from "./ui/logo";

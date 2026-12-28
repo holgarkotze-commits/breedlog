@@ -64,7 +64,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // PDF downloads and direct PDF navigation must never fall back to the SPA.
-  if (/^\/guide\/(?:za\/)?BREEDLOG-(?:manual|tour)\.pdf$/.test(url.pathname)) {
+  if (/^\/guide\/(?:(?:za\/)?BREEDLOG-(?:manual|tour)|tour\/BREEDLOG-tour)\.pdf$/.test(url.pathname)) {
     event.respondWith(serveGuide(request));
     return;
   }
