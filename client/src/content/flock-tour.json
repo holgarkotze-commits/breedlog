@@ -1,0 +1,485 @@
+[
+  {
+    "id": "dashboard",
+    "section": "Getting started",
+    "title": "Know your flock at a glance",
+    "intro": "Start with the animals that need you today. Home shows flock size, missing weights and gaps in pedigrees.",
+    "tip": "Tap a count to see those animals.",
+    "alt": "The dashboard shows five active animals and a missing birth weight alert.",
+    "photo": {
+      "file": "dashboard.jpg",
+      "alt": "Boer goat buck",
+      "credit": "Dome Africa Boergoat Stud · CDP"
+    }
+  },
+  {
+    "id": "welcome",
+    "section": "Getting started",
+    "title": "Open your first flock book",
+    "intro": "Create your account while you have signal. Save the recovery code somewhere private, then open the register.",
+    "tip": "Free gives you 30 active places on one device.",
+    "alt": "The welcome screen describes Free and offers Open animal register.",
+    "photo": {
+      "file": "welcome.jpg",
+      "alt": "Damara flock at the windmills",
+      "credit": "Vreugde Guest Farm"
+    }
+  },
+  {
+    "id": "settings",
+    "section": "Getting started",
+    "title": "Make the tags yours",
+    "intro": "Enter your farm name and stud prefix once. Check the first suggested tag against the one in your hand.",
+    "tip": "Choose Light for sunny days or Dark for evening rounds.",
+    "alt": "Settings shows the Free plan, Profile and Data Management.",
+    "photo": {
+      "file": "settings.jpg",
+      "alt": "Boer goat stud doe",
+      "credit": "Karsten Boer Goat Stud · CDP"
+    }
+  },
+  {
+    "id": "animals",
+    "section": "Herd records",
+    "title": "Find a face in the flock",
+    "intro": "Open Herd and switch to the photo grid. A familiar marking can help you find a record quickly.",
+    "tip": "Confirm the printed tag before you enter anything.",
+    "alt": "My Herd shows the five active tags in a thumbnail grid.",
+    "photo": {
+      "file": "animals.jpg",
+      "alt": "Boer goats under thorn trees",
+      "credit": "Landbou"
+    }
+  },
+  {
+    "id": "identify",
+    "section": "Herd records",
+    "title": "Two white ewes. Which tag?",
+    "intro": "Open VR-015 and compare the photo, breed and birth date. A picture helps narrow the search when animals look alike.",
+    "tip": "Tap the image to inspect it more closely.",
+    "alt": "The VR-015 profile shows two Van Rooy sheep and a tag to check."
+  },
+  {
+    "id": "eid",
+    "section": "Herd records",
+    "title": "Check an electronic tag",
+    "intro": "Use Scan EID to look up an electronic identifier before you create another record.",
+    "tip": "A missing match? Try the printed ear tag too.",
+    "alt": "EID Intake accepts an electronic identifier for lookup.",
+    "photo": {
+      "file": "eid.jpg",
+      "alt": "Dormer with ear tag",
+      "credit": "Dormer SA"
+    }
+  },
+  {
+    "id": "add",
+    "section": "Herd records",
+    "title": "A new lamb in the pen",
+    "intro": "Give the lamb its own tag. Enter the breed, sex and date of birth while the details are fresh.",
+    "tip": "Save a separate entry for each twin.",
+    "alt": "A new entry for MM-303, a Meatmaster ewe lamb.",
+    "photo": {
+      "file": "add.jpg",
+      "alt": "Dorper ewe and lambs",
+      "credit": "Farmer’s Weekly"
+    }
+  },
+  {
+    "id": "link",
+    "section": "Herd records",
+    "title": "Start with the dam",
+    "intro": "Choose the ewe by tag, then select the sire if you know him. The family links travel with the lamb’s record.",
+    "tip": "Leave uncertain parentage open until you can verify it.",
+    "alt": "Dam MM-064 and sire MM-042 selected on the entry form.",
+    "photo": {
+      "file": "link.jpg",
+      "alt": "Meatmaster ewe",
+      "credit": "Signalberg Meatmasters"
+    }
+  },
+  {
+    "id": "edit",
+    "section": "Herd records",
+    "title": "Correct a tag once",
+    "intro": "Open the original record and choose Edit. You can correct a tag, update a weight or add a picture in the same place.",
+    "tip": "Reopen the record to check your change.",
+    "alt": "Edit Animal shows the tag, birth date and photo options for MM-042.",
+    "photo": {
+      "file": "edit.jpg",
+      "alt": "Meatmaster stud ram",
+      "credit": "Collett Farming"
+    }
+  },
+  {
+    "id": "photos",
+    "section": "Herd records",
+    "title": "Build a photo history",
+    "intro": "Keep the main picture for identification. Add later views to the animal’s Images folder so you can compare them by date.",
+    "tip": "Use the same angle when you photograph an animal again.",
+    "alt": "VR-015 has a saved picture in Images Folder.",
+    "photo": {
+      "file": "photos.jpg",
+      "alt": "Boer goat doe",
+      "credit": "PW Botha Boerbok Stoet · CDP"
+    }
+  },
+  {
+    "id": "profile",
+    "section": "Herd records",
+    "title": "From the lamb to its parents",
+    "intro": "One tag brings up the family. MM-302 links to dam MM-064 and sire MM-042 on the same screen.",
+    "tip": "Search Herd for a parent’s tag to open its record.",
+    "alt": "MM-302 links to sire MM-042 and dam MM-064."
+  },
+  {
+    "id": "lambs",
+    "section": "Herd records",
+    "title": "Follow the young stock",
+    "intro": "Open Lambs to see age and stage. Narrow the list to one sex or search for a particular tag.",
+    "tip": "This register groups active lambs up to 240 days old.",
+    "alt": "Lamb Workflow shows a tagged 45-day-old ewe lamb and its next step.",
+    "photo": {
+      "file": "lambs.jpg",
+      "alt": "Damara on pasture",
+      "credit": "Al Tirah Farm"
+    }
+  },
+  {
+    "id": "weights",
+    "section": "Herd records",
+    "title": "Straight from the scale",
+    "intro": "Read the scale, type the kilograms and tap Add. Each entry stays with the tag for the next weigh-in.",
+    "tip": "Compare different dates to measure growth.",
+    "alt": "Two weight entries for MM-302.",
+    "photo": {
+      "file": "weights.jpg",
+      "alt": "Meatmaster ram",
+      "credit": "Signalberg Meatmasters"
+    }
+  },
+  {
+    "id": "offline",
+    "section": "Fieldwork",
+    "title": "Out beyond the signal",
+    "intro": "Open the records you need before you head out. Keep recording on that device while you work in the veld.",
+    "tip": "The offline banner tells you changes are saved locally.",
+    "alt": "Offline mode appears above the ewe’s locally available Health Log.",
+    "photo": {
+      "file": "offline.jpg",
+      "alt": "Walking the Boer goat herd",
+      "credit": "Wercon Boerdery"
+    }
+  },
+  {
+    "id": "sync",
+    "section": "Fieldwork",
+    "title": "Back at the farmhouse",
+    "intro": "Reconnect and open Data & Sync. Choose Sync Now and wait for All synced before you leave the device.",
+    "tip": "Reopen one of the updated tags to check your work.",
+    "alt": "Data & Sync shows All synced and the Sync Now button.",
+    "photo": {
+      "file": "sync.jpg",
+      "alt": "Dorper ram",
+      "credit": "Izak Nel Dorpers · CDP"
+    }
+  },
+  {
+    "id": "health",
+    "section": "Fieldwork",
+    "title": "A flock check in one place",
+    "intro": "Review dated observations and treatments together. Select an event to see which animals it covered.",
+    "tip": "Start with Health Records for a quick look back.",
+    "alt": "Health lists the spring and autumn checks in date order.",
+    "photo": {
+      "file": "health.jpg",
+      "alt": "Dormer sheep",
+      "credit": "Dormer SA"
+    }
+  },
+  {
+    "id": "event",
+    "section": "Fieldwork",
+    "title": "One visit, one entry",
+    "intro": "Name the event, add the date and select the animals you checked. Review the number selected before saving.",
+    "tip": "Use the follow-up date when another check is due.",
+    "alt": "Record Health Event asks for the type, date, action and follow-up.",
+    "photo": {
+      "file": "event.jpg",
+      "alt": "Boer goat buck in profile",
+      "credit": "Wercon Boerdery"
+    }
+  },
+  {
+    "id": "search",
+    "section": "Fieldwork",
+    "title": "When did we last check her?",
+    "intro": "Search for MM-064 to see her own inspections and the checks recorded for the whole group.",
+    "tip": "Use the complete tag, including its prefix.",
+    "alt": "Two inspections for MM-064.",
+    "photo": {
+      "file": "search.jpg",
+      "alt": "Meatmaster ewe",
+      "credit": "Signalberg Meatmasters"
+    }
+  },
+  {
+    "id": "health-plan",
+    "section": "Fieldwork",
+    "title": "Before the next round",
+    "intro": "Open Health Plan to review what to observe. Then use the event log for what you actually find in the flock.",
+    "tip": "Keep reference notes and observations separate.",
+    "alt": "Health Plan opens topics for observation and record keeping.",
+    "photo": {
+      "file": "health-plan.jpg",
+      "alt": "Dorper flock at pasture",
+      "credit": "Farmer’s Weekly"
+    }
+  },
+  {
+    "id": "breeding",
+    "section": "Breeding",
+    "title": "Plan the lambing season",
+    "intro": "The breeding calendar uses the start of a mating group to estimate when lambing could begin.",
+    "tip": "Use the estimate to plan checks and record actual births separately.",
+    "alt": "The Koppie camp mating group and an estimated lambing date.",
+    "photo": {
+      "file": "breeding.jpg",
+      "alt": "Meatmaster stud ram",
+      "credit": "Collett Farming"
+    }
+  },
+  {
+    "id": "group",
+    "section": "Breeding",
+    "title": "Who ran in this camp?",
+    "intro": "For a Damara flock, name the group after the camp. Select the ram and tick the ewes that ran with him.",
+    "tip": "Check every tag before you create the group.",
+    "alt": "The group form asks for a name, a ram, ewes and a start date.",
+    "photo": {
+      "file": "group.jpg",
+      "alt": "Damara flock in tall grass",
+      "credit": "Al Tirah Farm"
+    }
+  },
+  {
+    "id": "ram",
+    "section": "Breeding",
+    "title": "Look closely at the ram",
+    "intro": "Open the profile photograph to inspect the full stance. Compare visible markings with the tag and breeding records.",
+    "tip": "A picture helps with identification. It cannot establish breeding merit.",
+    "alt": "A full-length photograph of a Meatmaster ram in the zoomable app viewer."
+  },
+  {
+    "id": "detail",
+    "section": "Breeding",
+    "title": "Check the mating list",
+    "intro": "The Koppie camp summary shows the ram, the selected ewe and the dates together. Compare it with your field notes.",
+    "tip": "Group membership alone cannot confirm a sire.",
+    "alt": "The group summary lists the ram and one ewe by tag.",
+    "photo": {
+      "file": "detail.jpg",
+      "alt": "Meatmaster ram",
+      "credit": "Signalberg Meatmasters"
+    }
+  },
+  {
+    "id": "ewe",
+    "section": "Breeding",
+    "title": "Read the ewe’s record",
+    "intro": "Use the breeding tab to review lambings, litter size and lambs reared. Check the links to her lambs alongside the totals.",
+    "tip": "A blank season may mean an event still needs recording.",
+    "alt": "The Bred tab shows mating, lambing and litter statistics.",
+    "photo": {
+      "file": "ewe.jpg",
+      "alt": "Meatmaster ewe",
+      "credit": "Signalberg Meatmasters"
+    }
+  },
+  {
+    "id": "remove",
+    "section": "Flock history",
+    "title": "When an animal leaves",
+    "intro": "Choose Remove on the correct tag. Record whether the animal was sold, transferred or died.",
+    "tip": "On Free, an inactive record releases an active place.",
+    "alt": "The Remove from Herd dialog asks why the animal left.",
+    "photo": {
+      "file": "remove.jpg",
+      "alt": "Boer goat buck with the herd",
+      "credit": "Wercon Boerdery"
+    }
+  },
+  {
+    "id": "records",
+    "section": "Flock history",
+    "title": "Keep earlier seasons close",
+    "intro": "The archive keeps sold and removed animals, breeding history and productivity logs within reach.",
+    "tip": "Look here before adding a missing tag again.",
+    "alt": "Records contains folders for removals, reports and productivity logs.",
+    "photo": {
+      "file": "records.webp",
+      "alt": "Boer goat on pasture",
+      "credit": "SA Boer Goat Breeders Association"
+    }
+  },
+  {
+    "id": "sold",
+    "section": "Flock history",
+    "title": "Find a past sale",
+    "intro": "Follow the old tag from Sold / Removed. VR-017 still shows its breed and photo, with a red Sold label.",
+    "tip": "The active count changes. The history stays.",
+    "alt": "VR-017 shows a Van Rooy sheep with a red Sold label."
+  },
+  {
+    "id": "analysis",
+    "section": "Advanced tools",
+    "title": "Compare seasons fairly",
+    "intro": "In Data, choose the season and group you want to compare. Check how many records are included before reading the chart.",
+    "tip": "The analysis can include animals that have since left the farm.",
+    "alt": "Data shows six records in scope, five active animals and one lamb.",
+    "photo": {
+      "file": "analysis.jpg",
+      "alt": "Meatmaster ram",
+      "credit": "Signalberg Meatmasters"
+    }
+  },
+  {
+    "id": "genetics",
+    "section": "Advanced tools",
+    "title": "Trace your bloodlines",
+    "intro": "Bring related animals together under a family line. Start with the records you know and build from there.",
+    "tip": "Use the same names for each line across seasons.",
+    "alt": "Genetics offers Bloodlines, Genetic Lines, Mating Risk and Performance.",
+    "photo": {
+      "file": "genetics.jpg",
+      "alt": "Meatmaster ram",
+      "credit": "Signalberg Meatmasters"
+    }
+  },
+  {
+    "id": "lines",
+    "section": "Advanced tools",
+    "title": "Give a line a clear purpose",
+    "intro": "Name a genetic line and write down the traits you want to follow. A short selection note helps you judge progress later.",
+    "tip": "Keep measured results alongside your observations.",
+    "alt": "New Genetic Line includes a goal, traits and selection notes.",
+    "photo": {
+      "file": "lines.jpg",
+      "alt": "Dormer sheep",
+      "credit": "Dormer SA"
+    }
+  },
+  {
+    "id": "pedigree",
+    "section": "Advanced tools",
+    "title": "Read both sides of the family",
+    "intro": "Follow the lines from MM-302 to sire and dam. Tap a parent to inspect its own record.",
+    "tip": "Missing ancestors leave gaps in the picture.",
+    "alt": "The Pedigree tab shows a tree with zoom controls.",
+    "photo": {
+      "file": "pedigree.jpg",
+      "alt": "Boer goat pair",
+      "credit": "Wercon Boerdery"
+    }
+  },
+  {
+    "id": "risk",
+    "section": "Advanced tools",
+    "title": "Check a proposed pairing",
+    "intro": "Choose a ram and ewe to review shared ancestry across up to five recorded generations.",
+    "tip": "Incomplete pedigrees can hide a relationship.",
+    "alt": "Mating Risk offers separate ram and ewe selectors and a classification guide.",
+    "photo": {
+      "file": "risk.jpg",
+      "alt": "Meatmaster stud ram",
+      "credit": "Collett Farming"
+    }
+  },
+  {
+    "id": "import",
+    "section": "Advanced tools",
+    "title": "Bring your register along",
+    "intro": "Download the CSV template. Try a few rows and verify the tags and dates before bringing in the rest of the flock.",
+    "tip": "Keep your original spreadsheet until you have checked the import.",
+    "alt": "Data Management shows the CSV import template and file picker.",
+    "photo": {
+      "file": "import.jpg",
+      "alt": "Dorper ram",
+      "credit": "M.L. Phillips · CDP"
+    }
+  },
+  {
+    "id": "documents",
+    "section": "Advanced tools",
+    "title": "Your stud files, close at hand",
+    "intro": "File a breeder’s reference sheet or evaluation certificate in Documents. Give it a name you can recognise in the field.",
+    "tip": "The Boer goat example is a reference file. The animal forms use sheep terms.",
+    "alt": "Documents contains Stud buck.pdf and its file controls.",
+    "photo": {
+      "file": "documents.jpg",
+      "alt": "Boer goat buck",
+      "credit": "Wercon Boerdery"
+    }
+  },
+  {
+    "id": "backup",
+    "section": "Advanced tools",
+    "title": "Keep a safe copy",
+    "intro": "Save an encrypted backup away from your working device. Keep its passphrase somewhere private.",
+    "tip": "Preview the contents before restoring a backup.",
+    "alt": "Encrypted BreedLog Backups offers manual backup and restore preview.",
+    "photo": {
+      "file": "backup.jpg",
+      "alt": "Boer goat does",
+      "credit": "Lazarus000 · CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Boer_goat_Doe.jpg"
+    }
+  },
+  {
+    "id": "ask",
+    "section": "Account and help",
+    "title": "Ask BREEDLOG",
+    "intro": "On enabled accounts, ask a question about your records in plain language. The assistant is read-only and unavailable on Free.",
+    "tip": "This question has not been sent. Check answers against the original entries.",
+    "alt": "An unsent question in the real assistant panel asks which lambs lack birth weights.",
+    "photo": {
+      "file": "ask.jpg",
+      "alt": "Meatmaster ewe",
+      "credit": "Signalberg Meatmasters"
+    }
+  },
+  {
+    "id": "premium",
+    "section": "Account and help",
+    "title": "Choose the right plan",
+    "intro": "Free includes 30 active animals. The South African price panel shows the planned Premium options in rand.",
+    "tip": "Paid checkout remains unavailable.",
+    "alt": "South African pricing in rand and the two unavailable payment buttons.",
+    "photo": {
+      "file": "premium.webp",
+      "alt": "Boer goats at pasture",
+      "credit": "SA Boer Goat Breeders Association"
+    }
+  },
+  {
+    "id": "login",
+    "section": "Account and help",
+    "title": "Return to the same flock",
+    "intro": "Choose Sign in on your usual device. If you forget the password, follow the recovery link and use your saved code or email.",
+    "tip": "Use the same account to avoid starting a second farm book.",
+    "alt": "Sign in includes a Forgot password link."
+  },
+  {
+    "id": "report-issue",
+    "section": "Account and help",
+    "title": "Help from the field",
+    "intro": "Tell support which screen you were using and what happened. Keep the device and any pending entries intact while you wait.",
+    "tip": "Leave passwords, recovery codes and payment details out of the report.",
+    "alt": "Report an Issue captures the problem, device and steps to reproduce it.",
+    "photo": {
+      "file": "report-issue.jpg",
+      "alt": "Boer goat buck",
+      "credit": "Farmer’s Weekly"
+    }
+  }
+]

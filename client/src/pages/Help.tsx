@@ -1,3 +1,4 @@
+import chapters from "@/content/field-guide.json";
 import { useState } from "react";
 import { ChevronDown, ChevronUp, BookOpen, HelpCircle, Download, Wifi, AlertTriangle, FileText, Bug, Info, ArrowLeft, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Link, useLocation } from "wouter";
 import { KNOWLEDGE_BASE, type KnowledgeEntry } from "@shared/breedlog-knowledge";
 import { FIELD_TEST_VERSION_LABEL } from "@shared/version";
-import { cn } from "@/lib/utils";
+import { GuideDownloads } from "@/components/GuideDownloads";
 
 const SECTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "Getting Started": BookOpen,
@@ -240,24 +241,43 @@ export default function HelpPage() {
       </div>
 
       <div className="max-w-2xl mx-auto px-0 md:px-4 pt-2">
-        <Card className="rounded-none md:rounded-xl border-x-0 md:border-x overflow-hidden">
-          <CardContent className="p-0">
-            {HELP_SECTIONS.map((section) => {
-              if (section.knowledgeId === "__about__") {
-                return <AboutSection key="about" />;
-              }
-              return (
-                <HelpSectionRow
-                  key={section.knowledgeId}
-                  label={section.label}
-                  entry={findEntry(section.knowledgeId)}
-                  isAction={section.isAction}
-                  onOpen={() => {}}
-                />
-              );
-            })}
-          </CardContent>
-        </Card>
+        <section className="p-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-bold text-lg">BREEDLOG user manual</h2>
+            <GuideDownloads />
+          </div>
+          {chapters.map((chapter, i) => <div key={chapter.id}>
+            {chapter.section !== chapters[i-1]?.section && <h3 className="pt-5 pb-2 text-primary font-bold">{chapter.section}</h3>}
+            <details className="border-b border-border py-3">
+              <summary className="cursor-pointer font-medium">{i+1}. {chapter.title}</summary>
+              <p className="my-3">{chapter.intro}</p>
+              <ol className="list-decimal space-y-2 pl-5">{chapter.steps.map(step => <li key={step}>{step}</li>)}</ol>
+              <p className="my-3 text-muted-foreground">{chapter.note}</p>
+            </details>
+          </div>)}
+          <Link href="/report-issue" className="inline-flex mt-5 items-center gap-2 text-primary"><Bug size={16} /> Report an Issue</Link>
+        </section>
+        <details className="px-4">
+          <summary className="cursor-pointer py-3 text-sm">Legacy field test guide (invitation accounts)</summary>
+          <Card className="rounded-none md:rounded-xl border-x-0 md:border-x overflow-hidden">
+            <CardContent className="p-0">
+              {HELP_SECTIONS.map((section) => {
+                if (section.knowledgeId === "__about__") {
+                  return <AboutSection key="about" />;
+                }
+                return (
+                  <HelpSectionRow
+                    key={section.knowledgeId}
+                    label={section.label}
+                    entry={findEntry(section.knowledgeId)}
+                    isAction={section.isAction}
+                    onOpen={() => {}}
+                  />
+                );
+              })}
+            </CardContent>
+          </Card>
+        </details>
 
         <div className="px-4 py-6 text-center">
           <p className="text-xs text-muted-foreground">

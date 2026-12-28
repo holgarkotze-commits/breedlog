@@ -133,13 +133,20 @@ test("public farmer onboarding, isolation, revocation and recovery", async t => 
       const token = generateDeviceToken(legacy.deviceId!);
       assert.equal((await request("/api/animals", undefined, "", { Authorization: `Bearer ${token}` })).status, 200);
     });
-    await t.test("free trial limits and identity abuse protection are enforced", async () => {
+    await t.test("free trial limits and identity abuse protection are enforced", async t => {
       const owner = farmerB.body.profile.workspaceUserId;
       for (let i = 0; i < 30; i++) await storage.createAnimal(owner, { tagId: `CAP-${i}`, sex: "ewe", status: "active" } as any);
       assert.equal((await request("/api/animals", { tagId: "CAP-31", sex: "ewe", status: "active" }, farmerB.cookie)).status, 403);
-      let last;
-      for (let i = 0; i < 13; i++) last = await request("/api/auth/login", { email: "no-account@test.example", password: "wrong" });
-      assert.equal(last!.status, 429);
+      // Keep the burst in one fixed window, even if CI crosses a quarter hour.
+      // The subtest restores Date.now automatically when it completes.
+      const windowMs = 15 * 60_000;
+      let clock = (Math.floor(Date.now() / windowMs) + 1) * windowMs - 1;
+      t.mock.method(Date, "now", () => clock);
+      const login = () => request("/api/auth/login", { email: "no-account@test.example", password: "wrong" });
+      for (let i = 0; i < 12; i++) assert.equal((await login()).status, 401);
+      assert.equal((await login()).status, 429);
+      clock++;
+      assert.equal((await login()).status, 401);
       const redacted = redactForLog({ recoveryCode: "private", password: "private", token: "private" }) as any;
       assert.equal(redacted.recoveryCode, "[REDACTED]");
     });

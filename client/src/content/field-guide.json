@@ -1,0 +1,637 @@
+[
+  {
+    "id": "dashboard",
+    "section": "Getting started",
+    "title": "Your flock at a glance",
+    "alt": "The dashboard shows five active animals and a missing birth weight alert.",
+    "intro": "A morning check starts on Home. See which tags need attention, then open the record while the animal is still in front of you.",
+    "steps": [
+      "Choose Start free while online. Enter an email you can access and a password of 10 to 128 characters. Read the terms and privacy policy before agreeing.",
+      "Save your one-time recovery code somewhere safe, separate from this device. Confirm you have saved it, then continue. Never share it with support.",
+      "Choose Open animal register to begin. After you add animals, return to Home and select a herd total or an alert to open the relevant records."
+    ],
+    "note": "In this example five animals are active. One sold ram remains in the history. Sample tags and observations throughout this guide are fictional.",
+    "light": true,
+    "photo": {
+      "file": "dashboard.jpg",
+      "alt": "Dorper flock",
+      "credit": "Dorper SA",
+      "source": "https://dorpersa.co.za/"
+    }
+  },
+  {
+    "id": "welcome",
+    "section": "Getting started",
+    "title": "Your first device",
+    "alt": "The welcome screen describes Free and offers Open animal register.",
+    "intro": "Start a private farm book on one device. Free gives you 30 active places. Selling or culling an animal frees a place and keeps its history.",
+    "steps": [
+      "Open breedlog.stitchworx.net on the device you take to the field. If the browser offers Install app, accept it. On iPhone or iPad, open the site in Safari and choose Share, Add to Home Screen, then Add.",
+      "Launch BREEDLOG from its gold shield while online. Sign in with the same account. On a shared device, keep your password and saved recovery code private.",
+      "On a phone, tap More to reach Help & Info. On a larger screen, use the side menu. Open any chapter there or save a PDF copy of this manual."
+    ],
+    "note": "Before changing devices, check All synced on the original device. Replacing a session can leave unsent records on the previous device."
+  },
+  {
+    "id": "settings",
+    "section": "Getting started",
+    "title": "Your farm and device",
+    "alt": "Settings shows the Free plan, Profile and Data Management.",
+    "intro": "Set your farm name and tag prefix once. Choose Light for the midday sun or Dark for a late check in the lambing shed.",
+    "steps": [
+      "Open More, then Settings. Expand Profile and enter your farm name. If you use a stud prefix, enter it exactly as it appears on your tags.",
+      "Choose Save Profile Details. Reopen Profile to confirm the values. Use the farm logo controls separately if you have your own branding.",
+      "Scroll to Appearance. Try Light, Dark or Auto. Auto follows your device setting. Look under Documents for a place to upload supporting records."
+    ],
+    "note": "The stud prefix affects how the app formats tags. Check one example before adding the whole flock. Leave optional fields empty if you do not know the answer.",
+    "light": true
+  },
+  {
+    "id": "animals",
+    "section": "Herd records",
+    "title": "Finding an animal",
+    "alt": "Total Herd shows five active animals with their tag numbers, breeds and photo thumbnails.",
+    "intro": "Open Herd to find a tag in the full register or narrow the list to rams, ewes or lambs. An electronic ID offers another way to find the right record.",
+    "steps": [
+      "On a phone choose Herd. On desktop choose My Herd. Expand Total Herd (Active) or a smaller section. Use the search field to locate an ear tag.",
+      "Open the animal and compare its tag and sex with the animal in front of you. Check the birth date and parents if two tags look alike.",
+      "For an electronic tag, open Scan EID. Enter the ID and use Check EID. Review the match before creating a new animal. A missing match may mean the tag has yet to be linked."
+    ],
+    "note": "The total includes all active animals, including wethers. Do not add the ram, ewe and lamb counts to the total.",
+    "light": true,
+    "photo": {
+      "file": "animals.jpg",
+      "alt": "Dormers at pasture",
+      "credit": "Dormer SA",
+      "source": "https://dormersa.com/gallery/"
+    }
+  },
+  {
+    "id": "identify",
+    "section": "Herd records",
+    "title": "Matching a tag to a face",
+    "alt": "The profile for EWE-102 shows a Meatmaster ewe with her lamb.",
+    "intro": "A photo is a useful second check when tags look alike. Open EWE-102 to see the Meatmaster ewe with her lamb.",
+    "steps": [
+      "Open Herd and search for the printed ear tag. Tap the row and compare the tag at the top of the profile with the one on the animal.",
+      "Tap the main photo to see the full frame. Pinch to zoom in on a marking. Double-tap to reset the view, then close it.",
+      "Check the breed, sex and date of birth. If a detail looks wrong, confirm the tag before editing the record."
+    ],
+    "note": "A photo can help you recognise a ewe. Use her tag to confirm her identity before adding a weight or treatment.",
+    "light": true,
+    "photo": {
+      "file": "identify.jpg",
+      "alt": "Meatmaster ewe and lamb",
+      "credit": "Justice Malanot · CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:Meatmaster_Sheep2.jpg"
+    }
+  },
+  {
+    "id": "eid",
+    "section": "Herd records",
+    "title": "Electronic identification",
+    "alt": "EID Intake accepts an electronic identifier for lookup.",
+    "intro": "Use an RFID or EID number to check whether the animal is already on file before you enter a new tag.",
+    "steps": [
+      "In Herd, choose Scan EID. Type the number or enter it with a compatible reader. Check for missing digits and select Check EID.",
+      "If there is a match, open the animal and check its ear tag. If you find a different animal, verify the number against the physical tag before editing anything.",
+      "If no match appears, search Herd by the ordinary ear tag. Add the electronic ID to the existing record or create a new animal if it really is new."
+    ],
+    "note": "An electronic identifier and the printed ear tag can be different. Keep both values in the correct fields.",
+    "light": true,
+    "photo": {
+      "file": "eid.jpg",
+      "alt": "Dormer lamb with ear tag",
+      "credit": "Dormer SA",
+      "source": "https://dormersa.com/gallery/"
+    }
+  },
+  {
+    "id": "add",
+    "section": "Herd records",
+    "title": "A new ear tag",
+    "alt": "New Animal Entry for Van Rooy ewe lamb LAMB-301, with a birth date.",
+    "intro": "Enter the ewe first. When her lamb arrives, give it a tag of its own and select the dam by tag. There is no need to type her details again.",
+    "steps": [
+      "Choose Add Animal. Enter the tag exactly as printed or check the proposed next sequence. Select the sex, breed and source. Use the birth date from your records.",
+      "Add the electronic ID if you have one. Choose a classification when known. Enter birth weight and current weight in their own fields, in kilograms.",
+      "Review the tag and scroll to Dam (Mother) and Sire (Father). Keep the form open while you check both parents."
+    ],
+    "note": "Correct a typing error with Edit on the existing profile. Avoid adding a second record to fix a spelling mistake.",
+    "light": true,
+    "photo": {
+      "file": "add.jpg",
+      "alt": "Van Rooy ewe and lamb",
+      "credit": "Van Rooy SA",
+      "source": "https://www.vanrooysa.co.za/en/"
+    }
+  },
+  {
+    "id": "link",
+    "section": "Herd records",
+    "title": "Linking a lamb to its dam",
+    "alt": "The new entry shows EWE-101 and RAM-201 with their photo thumbnails above Save Record.",
+    "intro": "Choose the parents once. The same links appear on the lamb’s profile and in its pedigree.",
+    "steps": [
+      "For a lamb born on the farm, scroll down in New Animal Entry. Under Dam (Mother), select the ewe by tag. Here the Van Rooy ewe is EWE-101.",
+      "Choose RAM-201 under Sire (Father) only if you know the sire. Leave it unknown if you cannot verify it.",
+      "Use Gallery or Camera to add a clear picture. Check the tag and both parent fields, then tap Save Record."
+    ],
+    "note": "For twins, start a separate entry for the second lamb. Use its own tag and weight, and select the same dam.",
+    "light": true,
+    "photo": {
+      "file": "link.jpg",
+      "alt": "Van Rooy ram",
+      "credit": "Van Rooy SA",
+      "source": "https://www.vanrooysa.co.za/en/"
+    }
+  },
+  {
+    "id": "edit",
+    "section": "Herd records",
+    "title": "Correcting a profile",
+    "alt": "Edit Animal shows the tag, classification, birth date and weight fields.",
+    "intro": "Correct a mistake on the original tag. A second profile can split one animal’s history across two records.",
+    "steps": [
+      "In Herd, find the animal by its original tag. Open the profile and select Edit. Compare the tag, birth date and sex with the source record.",
+      "Change only verified fields. Use the estimate checkboxes for estimated weights. To replace a photo, tap the image button on it. For an empty profile, use Camera or Gallery.",
+      "Choose Save Changes and reopen the tag. If you changed a tag, search for the new value. Check the pedigree and health history before leaving the record."
+    ],
+    "note": "If the animal actually left the farm, use Remove and record the reason. Editing the tag to reuse it would mix two animals’ histories."
+  },
+  {
+    "id": "photos",
+    "section": "Herd records",
+    "title": "A photo history",
+    "alt": "EWE-102 has a saved photo of the ewe with her lamb in Images Folder.",
+    "intro": "Add a photo to the same tag each time you check an animal. The Images folder keeps a dated record alongside the main picture.",
+    "steps": [
+      "Open the profile. Verify the tag at the top, then choose Images. If you have several similar animals, photograph the tag as a reference.",
+      "Select Add Photo to Folder and choose the image on your device. Wait for the optimisation and upload to finish.",
+      "Open the saved thumbnail and check it. If a picture belongs to the wrong animal, keep a copy before using the delete control and confirming the removal."
+    ],
+    "note": "Keep original pictures in a separate safe location. A spreadsheet of animal records does not contain the full photo files.",
+    "photo": {
+      "file": "photos.jpg",
+      "alt": "Meatmaster ewe with lamb",
+      "credit": "Kloof Elite Meatmasters",
+      "source": "https://kloofelitemeatmasters.co.za/"
+    }
+  },
+  {
+    "id": "profile",
+    "section": "Herd records",
+    "title": "Lambs and their parents",
+    "alt": "LAMB-301 shows the Van Rooy ewe with her lamb and lists RAM-201 and EWE-101 as parents.",
+    "intro": "Start with the tag on the lamb. Its profile takes you straight to the dam and sire, even when your notebook is back at the house.",
+    "steps": [
+      "Create each lamb under its own tag. For twins, use the same dam and the correct birth details for each lamb. Leave an unknown sire unlinked.",
+      "Open the lamb. Check Dam and Sire against your notes. Choose Pedigree, abbreviated Ped on smaller screens, and tap a linked animal to inspect its profile.",
+      "Open Edit to correct an incorrect parent. Choose Save Changes and reopen the pedigree. For twins, check the links on each lamb separately."
+    ],
+    "note": "A gap in the tree means the app lacks a link. Check source records before adding an ancestor. Guessing a parent affects later mating checks.",
+    "light": true
+  },
+  {
+    "id": "lambs",
+    "section": "Herd records",
+    "title": "The lamb register",
+    "alt": "Lamb Workflow shows a tagged 45-day-old ewe lamb and its next step.",
+    "intro": "Review young stock by tag, age and stage. My Herd groups active animals up to 240 days old in Lambs.",
+    "steps": [
+      "Open Herd and expand Lambs. Select All, Ram or Ewe. Search by tag and check the birth date and current stage.",
+      "In table view, open the three-dot menu for the lamb. Choose Record Weight, select the milestone and enter the measured kilograms. Choose Save Weight and check the result.",
+      "Use Move to Ewes or Move to Rams where appropriate. For culling, Mark for Cull flags the lamb for review. Confirm Cull is a separate decision that changes the register."
+    ],
+    "note": "After 240 days, check the adult section and Total Herd. If the animal has left the flock, look in Records. Check both before entering the tag again.",
+    "light": true,
+    "photo": {
+      "file": "lambs.jpg",
+      "alt": "Dormer ewe and lamb",
+      "credit": "Dormer SA",
+      "source": "https://dormersa.com/gallery/"
+    }
+  },
+  {
+    "id": "weights",
+    "section": "Herd records",
+    "title": "Weight history",
+    "alt": "The Wt tab shows two weight entries for LAMB-301.",
+    "intro": "Read the scale, enter the kilograms and tap Add. The last reading stays with the tag, ready for the next weigh-in.",
+    "steps": [
+      "Open the correct tag and select Weights, shown as Wt on a phone. Check the unit on the scale. Enter the measured kilograms in New weight and tap Add once.",
+      "Read back the new entry and its date. If the connection is slow, look for the weight in the list before tapping Add again.",
+      "Use the separate birth and milestone fields for those measurements. Enter a known current weight on the profile when needed. Recheck the profile after saving."
+    ],
+    "note": "The sample shows two readings on the same date. You need measurements from different dates to judge growth over time.",
+    "light": true,
+    "photo": {
+      "file": "weights.jpg",
+      "alt": "Meatmaster lamb",
+      "credit": "Kloof Elite Meatmasters",
+      "source": "https://kloofelitemeatmasters.co.za/"
+    }
+  },
+  {
+    "id": "offline",
+    "section": "Fieldwork",
+    "title": "Working without signal",
+    "alt": "Offline mode appears above the ewe’s locally available Health Log.",
+    "intro": "Keep recording in the paddock when the signal drops. Open the records you need before you leave coverage and sync on the same device when you return.",
+    "steps": [
+      "While online, sign in and open the animals you plan to work with. Check that their details have loaded. Save this manual for use without a connection.",
+      "Away from coverage, watch for the offline banner. Use available entry forms and verify each saved change by reopening its record. Some actions require a connection.",
+      "Keep the app and its storage intact. Once coverage returns, open Settings and check Data & Sync. Let the pending count clear before signing out."
+    ],
+    "note": "A locally saved entry still needs to reach the server. Avoid clearing browser data, uninstalling the app or switching accounts while work is pending.",
+    "photo": {
+      "file": "offline.jpg",
+      "alt": "Van Rooy flock on rocky ground",
+      "credit": "Van Rooy SA",
+      "source": "https://www.vanrooysa.co.za/en/"
+    }
+  },
+  {
+    "id": "sync",
+    "section": "Fieldwork",
+    "title": "Back online",
+    "alt": "Data & Sync shows All synced and the Sync Now button.",
+    "intro": "Check the sync status before you put the phone away. A pending count means there is still work on this device.",
+    "steps": [
+      "Reconnect and keep BREEDLOG open. In Settings, scroll to Data & Sync. If the status shows pending items, choose Sync Now while online and wait for it to finish.",
+      "Look for All synced, then reopen the tag and check the change you made. Reload Data View refreshes what you see from local storage.",
+      "If you see Backend unreachable or failed items, check the connection and try again. Keep a note of the count, time and affected tag. Contact support if the warning remains."
+    ],
+    "note": "Avoid Purge Failed Syncs, Clear Local Device Cache and reset actions while troubleshooting. They can remove the only copy of an unsent change.",
+    "light": true
+  },
+  {
+    "id": "health",
+    "section": "Fieldwork",
+    "title": "Flock health records",
+    "alt": "Health lists the spring and autumn checks in date order.",
+    "intro": "Keep group observations and individual treatments in one dated history. Open an event to see exactly which animals it included.",
+    "steps": [
+      "Choose More, then Health. Select Health Records. Review events by name and date, most recent first. Open an event and check its product or action.",
+      "Inspect the list of included animals. Select a tag to open its profile. Use the Health tab, abbreviated Hlth, to see entries for that animal.",
+      "Health Plan opens a reference guide. Use your farm’s approved plan and confirm treatment decisions with your veterinarian."
+    ],
+    "note": "An event captures the animals included at the time. Later arrivals do not inherit old treatments.",
+    "light": true,
+    "photo": {
+      "file": "health.jpg",
+      "alt": "Dormer grazing",
+      "credit": "Dormer SA",
+      "source": "https://dormersa.com/gallery/"
+    }
+  },
+  {
+    "id": "event",
+    "section": "Fieldwork",
+    "title": "Recording a health event",
+    "alt": "Record Health Event asks for the type, date, action and follow-up.",
+    "intro": "Record what actually happened while the details are fresh. Choose the animals involved and check the count before saving.",
+    "steps": [
+      "Choose Record Event. Select the event type and enter a clear name and date. Record the product or support action from your notes.",
+      "Check the route carefully. If applicable, copy the dose, follow-up date and withdrawal notes from the authorised record. Never rely on a preselected route as a recommendation.",
+      "Under Animals Included, select individual tags or All Active Animals only when it applies to every active animal. Review the count, choose Save Health Event and reopen it."
+    ],
+    "note": "A single group entry avoids entering the same action separately on every profile. Check one included tag and one excluded tag after saving.",
+    "light": true
+  },
+  {
+    "id": "search",
+    "section": "Fieldwork",
+    "title": "One tag’s treatment history",
+    "alt": "An exact search for EWE-101 returns two inspections.",
+    "intro": "When did you last check this ewe? Search her tag once to see her history, including checks you recorded for a group.",
+    "steps": [
+      "In Health Records, type the full tag in Find treatments by exact tag. Include any prefix, hyphen and leading zeros. For the example flock, enter EWE-101.",
+      "Open the newest result. Check its date and action. Confirm the animal appears in the list, then select the tag to review earlier entries.",
+      "Clear the search field to return to the whole flock. If no result appears, copy the exact tag from Herd and check the connection and sync status."
+    ],
+    "note": "No matching record only means the search found no entry. Confirm the original farm notes before making a health decision.",
+    "light": true
+  },
+  {
+    "id": "health-plan",
+    "section": "Fieldwork",
+    "title": "Planning flock checks",
+    "alt": "Health Plan opens topics for observation and record keeping.",
+    "intro": "Use Health Plan to review a topic before a flock check. Save your actual observations separately in the event log.",
+    "steps": [
+      "Open Health and choose Health Plan. Read the safety notice, then open a topic such as Daily Animal Observation.",
+      "Compare the topic with the routine agreed for your farm. If you need to record an observation, return to Record Event. Check the event type and tags.",
+      "Open Health Records to verify the new entry. Use the follow-up field on an event when you have a date to revisit it."
+    ],
+    "note": "The reference guide cannot diagnose an animal or prescribe treatment. Ask your veterinarian about clinical decisions.",
+    "light": true
+  },
+  {
+    "id": "breeding",
+    "section": "Breeding",
+    "title": "The breeding calendar",
+    "alt": "Spring ewes has RAM-201 and an expected February lambing date.",
+    "intro": "A mating group ties one ram to the ewes that ran with him. The breeding calendar uses the start date to estimate when lambing may begin.",
+    "steps": [
+      "Open Breeding and review Mating Groups. Check the ram, number of ewes and mating period. Review existing groups before starting another one.",
+      "Use View Details to check a group. Compare the start and end dates with your paddock notes. Check Recent Events for records already entered.",
+      "Use the edit control to correct a date or membership error. Reopen the group and verify the change. Keep historical groups for future comparisons."
+    ],
+    "note": "Expected Lambing is a planning date. Only an observed birth belongs in the lamb’s birth record.",
+    "photo": {
+      "file": "breeding.jpg",
+      "alt": "Van Rooy breeding flock",
+      "credit": "Van Rooy SA",
+      "source": "https://www.vanrooysa.co.za/en/"
+    }
+  },
+  {
+    "id": "group",
+    "section": "Breeding",
+    "title": "A new mating group",
+    "alt": "The group form asks for a name, a ram, ewes and a start date.",
+    "intro": "Select the animals that actually ran together. A season code helps you find the same group again during analysis.",
+    "steps": [
+      "Choose New Group. Enter a name you will recognise at lambing, such as Spring ewes. Select the ram by tag and check the box for each participating ewe.",
+      "Review the selected count. Enter the start date, check the proposed mating period and add a lambing season code if you use one. Record relevant paddock notes.",
+      "Choose Create Mating Group. Open the new group from Breeding and check each animal against the original list before leaving the screen."
+    ],
+    "note": "The picker can include young females. Check each tag and its eligibility against your actual mating list.",
+    "light": true
+  },
+  {
+    "id": "ram",
+    "section": "Breeding",
+    "title": "Checking a ram before mating",
+    "alt": "RAM-202 shows a Dormer ram, his breed, birth date and current weight.",
+    "intro": "Check the ram’s tag and photo before putting him on the mating list. RAM-202 is a Dormer. The example group uses a different ram.",
+    "steps": [
+      "In Herd, expand Rams and open the tag from your field list. Compare the photo and the printed tag.",
+      "Check breed and birth date. Open Wt to see when the ram was last weighed, then Ped to check recorded parents.",
+      "Return to Breeding and compare the tag in the group with the one on your list. For Spring ewes, the ram is RAM-201."
+    ],
+    "note": "The current weight field alone cannot tell you how recently an animal was weighed. Check the dated entries.",
+    "light": true,
+    "photo": {
+      "file": "ram.jpg",
+      "alt": "Dormer ram",
+      "credit": "Dormer SA",
+      "source": "https://dormersa.com/gallery/"
+    }
+  },
+  {
+    "id": "detail",
+    "section": "Breeding",
+    "title": "Checking group membership",
+    "alt": "The group summary lists the ram and one ewe by tag.",
+    "intro": "Check a group against your field book. A ram’s presence in a group is useful evidence when reviewing parentage.",
+    "steps": [
+      "On Breeding, select the group and open View Details. Read the mating dates and the number of ewes in Group Summary.",
+      "Compare the ram and ewe tags with your records. Open a listed animal to check its profile. Return to Breeding to review the next group.",
+      "Use Edit only after checking the original list. Keep group membership distinct from confirmed parentage when recording a lamb."
+    ],
+    "note": "The example shows EWE-101 in Spring ewes. A later birth needs its own dated animal record.",
+    "light": true
+  },
+  {
+    "id": "ewe",
+    "section": "Breeding",
+    "title": "Ewe productivity",
+    "alt": "The Bred tab shows mating, lambing and litter statistics.",
+    "intro": "Open the ewe’s breeding tab to see her recorded lambings and litter sizes together. Compare them with the lambs linked to her tag.",
+    "steps": [
+      "Open Herd, expand Ewes and select a tag. Choose Breeding, shown as Bred on a phone. Read the mating and lambing totals.",
+      "Review the recorded litter counts and average lambs per lambing. An interval needs more than one dated lambing. Check the underlying dates if it looks unexpected.",
+      "Compare the recorded events with Productivity Logs in Records. A dam link on a lamb and a recorded breeding outcome are separate pieces of information."
+    ],
+    "note": "A zero can mean there are no logged events. Check the original records before judging the ewe’s performance.",
+    "light": true,
+    "photo": {
+      "file": "ewe.jpg",
+      "alt": "Van Rooy ewes and lambs",
+      "credit": "Van Rooy SA",
+      "source": "https://www.vanrooysa.co.za/en/"
+    }
+  },
+  {
+    "id": "remove",
+    "section": "Flock history",
+    "title": "When an animal leaves",
+    "alt": "The Remove from Herd dialog asks why the animal left.",
+    "intro": "Record a sale, transfer or death on the correct profile. An inactive animal keeps its history and frees an active place on Free.",
+    "steps": [
+      "Open the animal from Herd. Confirm the tag and sex, then select Remove. If you have the wrong animal, cancel before confirming.",
+      "Select Sold, Transferred or Deceased as appropriate. Enter notes that will help you identify the transaction later. Confirm Remove from Herd only when you are sure.",
+      "Check the active count on Home. Open Records and look for the animal in Sold / Removed or Deceased. For a cull, use the dedicated culling action when available."
+    ],
+    "note": "A classification of Slaughter/Cull describes a management decision. Check whether the animal is still active before assuming it has left the flock."
+  },
+  {
+    "id": "records",
+    "section": "Flock history",
+    "title": "The flock archive",
+    "alt": "Records contains folders for removals, reports and productivity logs.",
+    "intro": "Find an animal after it leaves the farm or return to a past season’s breeding records without changing the active register.",
+    "steps": [
+      "Choose More, then Records. Start with Culled, Sold / Removed or Deceased. Open a folder and match the tag to the animal you want to review.",
+      "Open Productivity Logs to compare available lambing outcomes and mating groups. Check the date range before comparing seasons.",
+      "Exported Documents holds generated reports. For a saved report, use its folder and date or name filters. On Free you can download this manual and the tour, but printing and exporting herd reports require Premium."
+    ],
+    "note": "Use the animal’s original tag to search the archive. Reusing a tag for a new animal makes older records harder to trace.",
+    "photo": {
+      "file": "records.jpg",
+      "alt": "Dorpers in the field",
+      "credit": "Dorper SA",
+      "source": "https://dorpersa.co.za/"
+    }
+  },
+  {
+    "id": "sold",
+    "section": "Flock history",
+    "title": "Looking up a sold animal",
+    "alt": "The archived Dorper profile SOLD-501 carries a red Sold label.",
+    "intro": "A sale frees a place in the active flock. The Dorper record stays under its original tag, ready for the next enquiry.",
+    "steps": [
+      "Open Records and choose Sold / Removed. Search for SOLD-501 or the tag you recorded at the sale.",
+      "Select the tag to open the profile. Confirm the Sold label at the top and check the animal’s breed.",
+      "Open the relevant tab for earlier weights or health entries. Return to Herd to continue with the active flock."
+    ],
+    "note": "This group photo shows Dorpers. Use a clear individual photo and a unique tag for each animal in your own flock.",
+    "light": true
+  },
+  {
+    "id": "analysis",
+    "section": "Advanced tools",
+    "title": "Comparing seasons",
+    "alt": "Data shows six records in scope, five active animals and one lamb.",
+    "intro": "Use Data to compare groups. Separate the number of records in the analysis from the number of animals still on the farm.",
+    "steps": [
+      "Open Data or select Open flock analysis on Home. Start with all seasons. Check Total in scope, Active and the data quality indicator.",
+      "Choose a season, classification or sex. Open Herd Distribution, then review sire, maternal or lamb growth performance. Apply the same filters to each group you compare.",
+      "If a section needs more information, return to the animal profile and check parent links, recorded weights and dates. Reset the filters to check the full flock again."
+    ],
+    "note": "In this example six animals are in scope and five are active. The sold ram still contributes a historical record.",
+    "light": true
+  },
+  {
+    "id": "genetics",
+    "section": "Advanced tools",
+    "title": "Bloodlines and breeding goals",
+    "alt": "Genetics offers Bloodlines, Genetic Lines, Mating Risk and Performance.",
+    "intro": "Group related animals by family. Use a genetic line to record a breeding goal and the traits you intend to follow.",
+    "steps": [
+      "Open Genetics under More. On Bloodlines choose Add Bloodline. Record the family name and origin. Include observed traits and weaknesses, then save.",
+      "Open a related animal’s profile. Find Bloodline, choose the family and add the assignment. Confirm the family name on the profile.",
+      "On Genetic Lines choose Add Line. Record the selection goal and the traits you will measure. Use Performance to review results and Reference for breeding terminology."
+    ],
+    "note": "A bloodline name is a way to group records. Verify ancestry using the sire and dam links on each profile.",
+    "photo": {
+      "file": "genetics.jpg",
+      "alt": "Van Rooy sheep",
+      "credit": "Van Rooy SA",
+      "source": "https://www.vanrooysa.co.za/en/"
+    }
+  },
+  {
+    "id": "lines",
+    "section": "Advanced tools",
+    "title": "Defining a genetic line",
+    "alt": "New Genetic Line includes a goal, traits and selection notes.",
+    "intro": "Write down the reason for keeping a line. The same selection criteria help you compare animals across seasons.",
+    "steps": [
+      "Choose Genetic Lines in Genetics, then Add Line. Give the line a name that distinguishes it from a family name.",
+      "Enter the goal, for example comparing lamb growth at weaning. List the primary traits you record and explain your selection criteria in Selection Notes.",
+      "Check the Active line setting, then choose Create Line. Reopen Genetic Lines and confirm the name and goal before adding another line."
+    ],
+    "note": "Use comparable dates and measurements when reviewing results. A stated goal does not establish a performance advantage."
+  },
+  {
+    "id": "pedigree",
+    "section": "Advanced tools",
+    "title": "Tracing a family tree",
+    "alt": "The Pedigree tab shows a tree with zoom controls.",
+    "intro": "Trace both sides of a family before comparing proposed matings. Linked profiles let you check the original tags as you go.",
+    "steps": [
+      "Open an animal and choose Ped. Scroll to the pedigree. Use the plus and minus controls or pinch to change the scale.",
+      "Follow the sire branch, then the dam branch. Tap a known ancestor to check its own profile and confirm the tag against the register.",
+      "If a link is missing, go back to the animal whose parent you can identify. Use Edit to correct the link, save the change and reopen the tree."
+    ],
+    "note": "If two animals share an ancestor, note which branch connects them. Use Mating Risk to review the proposed pairing.",
+    "light": true
+  },
+  {
+    "id": "risk",
+    "section": "Advanced tools",
+    "title": "Reviewing a proposed mating",
+    "alt": "Mating Risk offers separate ram and ewe selectors and a classification guide.",
+    "intro": "Check a proposed pairing against up to five recorded generations. Missing ancestors limit how much the result can tell you.",
+    "steps": [
+      "In Genetics, select Mating Risk. Choose the proposed ram and ewe by tag. Check both selections before choosing Check Mating Risk.",
+      "Read the result alongside the classification guide. Review shared ancestors in each pedigree and compare the recorded links with your stud records.",
+      "If a parent is missing or wrong, correct the profile using verified data and repeat the check. Compare another possible pairing using the same process."
+    ],
+    "note": "An incomplete pedigree can hide shared ancestry. A low result cannot establish that two animals are unrelated.",
+    "light": true
+  },
+  {
+    "id": "import",
+    "section": "Advanced tools",
+    "title": "Bringing in a spreadsheet",
+    "alt": "Data Management shows the CSV import template and file picker.",
+    "intro": "Bring an existing register into BREEDLOG with the CSV template. Check a few rows before importing the whole file.",
+    "steps": [
+      "Open Settings and expand Data Management. Select Download Import Template. Preserve the column headings and use text formatting for tags with leading zeros.",
+      "Keep an untouched copy of the original file. Enter a small batch of records and save as CSV. Check that the active total will stay within your plan.",
+      "Choose Select CSV File, check the filename and select Import. Compare the imported count with the rows you expected. Review errors and check Herd before retrying missing rows."
+    ],
+    "note": "Check one tag and its parents after import. A CSV lists fields and references. Keep original photos separately.",
+    "light": true
+  },
+  {
+    "id": "documents",
+    "section": "Advanced tools",
+    "title": "Farm documents",
+    "alt": "The Documents list contains Boer goat.pdf beside the download and delete controls.",
+    "intro": "Keep farm reference material close to hand. This example files a Boer goat photograph as a PDF in Documents, separate from the sheep register.",
+    "steps": [
+      "Open Settings and scroll to Documents. Rename the file on your device first. Include a tag or a season when it helps you identify the document.",
+      "Select Upload Document. Choose a PDF, supported image or Word document and wait for the upload to finish while connected.",
+      "Check for the filename in Documents. Verify it before removing an older copy. Keep the source file somewhere safe."
+    ],
+    "note": "Use a descriptive filename before uploading. A goat reference document does not change the sheep terms used in the animal register.",
+    "light": true,
+    "photo": {
+      "file": "documents.webp",
+      "alt": "Boer goat",
+      "credit": "SA Boer Goat Breeders Association",
+      "source": "https://boerboksa.co.za/en/"
+    }
+  },
+  {
+    "id": "backup",
+    "section": "Advanced tools",
+    "title": "Backups and recovery",
+    "alt": "Encrypted BreedLog Backups offers manual backup and restore preview.",
+    "intro": "Keep a separate encrypted copy of your workspace. Preview a backup before deciding whether to replace the records in your account.",
+    "steps": [
+      "Sync first. In Settings, expand Data Management and find Encrypted BreedLog Backups. Choose an optional passphrase, save it separately, then create a manual .breedlogbackup file.",
+      "Check the saved file and store it securely. Free allows one manual backup in a rolling seven-day window. A sync and a dated backup serve different purposes.",
+      "To review a backup, sign in to the same workspace. Select the file, enter its passphrase if used and choose Preview Restore. Check the counts and date before considering Restore Workspace Backup."
+    ],
+    "note": "Restoring can overwrite newer changes. Cancel if you are unsure. Account Deletion & Recovery is a separate action with a 30-day recovery window."
+  },
+  {
+    "id": "ask",
+    "section": "Account and help",
+    "title": "Ask BREEDLOG",
+    "alt": "The read-only BreedLog Assistant shows suggested questions and an unsent question about the herd.",
+    "intro": "On enabled accounts, Ask BREEDLOG lets you ask a question in plain language. The AI reads your records without changing them. It is unavailable on Free.",
+    "steps": [
+      "While online, tap Ask BreedLog to open the assistant. If the button is missing on Free, open Herd or use the dashboard to check your records.",
+      "Choose a category such as Herd Overview. Pick a suggested question or type your own, then tap the arrow to send it.",
+      "Check the answer against the original tags and dates. To change a record, open the animal and edit it yourself."
+    ],
+    "note": "The screen shows an unsent question. Check any answer against the underlying records. For animal health decisions, consult your veterinarian."
+  },
+  {
+    "id": "premium",
+    "section": "Account and help",
+    "title": "Free and Premium",
+    "alt": "South African pricing in rand and the two unavailable payment buttons.",
+    "intro": "Free supports 30 active animals on one device. Premium is designed for larger flocks and up to three devices. Paid checkout is currently unavailable.",
+    "steps": [
+      "Open Settings, expand Data Management and find the plan information. Use Billing country and Display currency to inspect the published prices for a region.",
+      "Read the active plan and limits under Plan & Entitlements. Free keeps inactive history. The manual and presentation are available without a subscription.",
+      "Premium is planned to include Ask BREEDLOG subject to fair use, printing and exports. The monthly and annual payment buttons are disabled."
+    ],
+    "note": "Use Free now. There is no need to send payment details to support. Never email card details, an account password or a recovery code.",
+    "light": true
+  },
+  {
+    "id": "login",
+    "section": "Account and help",
+    "title": "Getting back into your account",
+    "alt": "Sign in includes a Forgot password link.",
+    "intro": "Recover the same farm book if you lose your password. Keep your saved recovery code private.",
+    "steps": [
+      "Choose Sign in, then Forgot password? Use your saved recovery code or enter the account email and choose Send recovery instructions. Check your spam folder if needed.",
+      "Choose Continue with recovery code. Enter the saved code and a new password. After the reset, store any replacement code before continuing to sign in.",
+      "If a device limit appears, check the old device for pending records first. Only replace the earlier session once it has synced. Contact support if you cannot check it."
+    ],
+    "note": "If the farm looks empty, confirm the account email before entering animals or restoring a backup. An existing beta invitation uses the separate existing access option."
+  },
+  {
+    "id": "report-issue",
+    "section": "Account and help",
+    "title": "Getting help in the field",
+    "alt": "Report an Issue captures the problem, device and steps to reproduce it.",
+    "intro": "If something goes wrong, keep the original records on your device. A clear description helps support follow the same steps.",
+    "steps": [
+      "Open Help & Info and choose Report an Issue. Enter a short title and describe the last action, the result you expected and what appeared instead.",
+      "Choose the area, severity and device. Add a contact method if you want a reply. Submit Report while online and keep the issue reference if one appears.",
+      "If you cannot sign in, choose Support on the homepage, then Contact support. Your email app opens a draft addressed to support@stitchworx.net. Review it before sending."
+    ],
+    "note": "Never send a password, recovery code or backup passphrase. Keep the device intact until pending work is safe."
+  }
+]

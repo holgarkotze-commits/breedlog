@@ -1,3 +1,4 @@
+import { GuideDownloads } from "./GuideDownloads";
 import { FlockLogo } from "./ui/logo";
 import { Link } from "wouter";
 import { ArrowRight, FileText, LockKeyhole, MonitorSmartphone, PawPrint } from "lucide-react";
@@ -21,6 +22,7 @@ export function TrialWelcome() {
                 <Link href="/animals">Open animal register <ArrowRight /></Link>
               </Button>
               <p className="mt-5 text-xs text-muted-foreground">No card required. No charge. Your Free plan supports 30 active animals.</p>
+              <div className="mt-3"><GuideDownloads /></div>
             </CardContent>
           </div>
           <aside className="border-t border-border bg-secondary/45 p-6 sm:p-8 md:border-l md:border-t-0">

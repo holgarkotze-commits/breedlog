@@ -22,13 +22,20 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
     key: "privacy",
     title: "Privacy Policy",
     subtitle: "How BreedLog handles account, herd, backup, export, and support data.",
-    lastUpdated: "2026-07-13",
+    lastUpdated: "2026-12-28",
     sections: [
       {
         heading: "What BreedLog Stores",
         body: [
           "BreedLog stores account identity, device registration records, farm profile details, animal records, parentage, mating, lambing, health, weight, performance, genetics, documents, images, export history, backup metadata, subscription state, support requests, and audit events needed to operate the service.",
           "Workspace data is scoped to the authenticated account. Each user's records are isolated and are not shared with or visible to other accounts.",
+        ],
+      },
+      {
+        heading: "Free guides and customer records",
+        body: [
+          "You can download the tour and manual without registering. We count online download requests by document. If you are signed in, we keep counts and the most recent request with your account so administrators can see which guides customers use. Anonymous requests add to totals only.",
+          "We use existing billing records to identify current paid customers separately. Downloading a guide does not subscribe you to marketing emails.",
         ],
       },
       {

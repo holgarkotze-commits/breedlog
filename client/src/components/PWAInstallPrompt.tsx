@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { GuideDownloads } from "./GuideDownloads";
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -84,7 +85,7 @@ export function PWAInstallPrompt() {
               <ul className="space-y-2 text-sm">
                 <li className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-primary" />
-                  Works 100% offline
+                  Record changes offline after setup
                 </li>
                 <li className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-primary" />
@@ -98,6 +99,10 @@ export function PWAInstallPrompt() {
             </div>
           )}
           
+          <div className="text-sm">
+            Stay connected during setup to save both guides for offline use in Help &amp; Info.
+            <GuideDownloads />
+          </div>
           <div className="flex gap-2">
             {!isIOS && (
               <Button 

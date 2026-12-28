@@ -322,18 +322,24 @@ test("UNIVERSAL: re-activation sets a current activatedAt timestamp", async () =
   const code = await adminCreateCode(30);
   const dev = randomDeviceId("u-ts");
 
-  await validateCode(code.code, dev, MOBILE_UA);
-  await adminRevoke(code.id);
-  // Measure window BEFORE adminReactivate — that call writes the new activatedAt timestamp.
-  const t2before = new Date();
-  await fetch(`${BASE_URL}/api/admin/invite-codes/${code.id}/reactivate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "AdminPin 1234" },
-    body: JSON.stringify({}),
-  });
-  // re-validate succeeds because the row is now active; activatedAt was set by adminReactivate above.
+  // Use the clock that writes activatedAt. On Windows the test runner's clock
+  // can be ahead of the child server even during a successful request.
+  async function serverTime() {
+    const res = await fetch(`${BASE_URL}/api/version`);
+    assert.equal(res.status, 200);
+    const { serverTime } = await res.json() as { serverTime: string };
+    return new Date(serverTime);
+  }
+
+  assert.equal((await validateCode(code.code, dev, MOBILE_UA)).status, 200);
+  assert.equal((await adminRevoke(code.id)).status, 200);
+  const t2before = await serverTime();
+  const restored = await adminReactivate(code.id);
+  const t2after = await serverTime();
+  assert.equal(restored.status, 200);
+  assert.equal((await restored.json() as { restoredActivations: number }).restoredActivations, 1);
+
   const reRes = await validateCode(code.code, dev, MOBILE_UA);
-  const t2after = new Date();
   assert.equal(reRes.status, 200);
 
   // /api/beta/access reports activatedAt

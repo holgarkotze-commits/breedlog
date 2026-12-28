@@ -1,19 +1,21 @@
 const STATIC_CACHE = 'breedlog-static-v4';
 const APP_SHELL_CACHE = 'breedlog-shell-v4';
 
+const GUIDE_CACHE = 'breedlog-guides-20261228';
+const GUIDE_PATH = /^\/guide\/(?:za\/BREEDLOG-manual|tour\/BREEDLOG-tour)\.pdf$/;
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/favicon.png',
-  '/icons/icon-72x72.png',
-  '/icons/icon-96x96.png',
-  '/icons/icon-128x128.png',
-  '/icons/icon-144x144.png',
-  '/icons/icon-152x152.png',
-  '/icons/icon-192x192.png',
-  '/icons/icon-384x384.png',
-  '/icons/icon-512x512.png'
+  '/favicon.png?v=shield',
+  '/icons/icon-72x72.png?v=shield',
+  '/icons/icon-96x96.png?v=shield',
+  '/icons/icon-128x128.png?v=shield',
+  '/icons/icon-144x144.png?v=shield',
+  '/icons/icon-152x152.png?v=shield',
+  '/icons/icon-192x192.png?v=shield',
+  '/icons/icon-384x384.png?v=shield',
+  '/icons/icon-512x512.png?v=shield'
 ];
 
 self.addEventListener('install', (event) => {
@@ -28,7 +30,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   console.log('[SW] Activating service worker...');
-  const validCaches = [STATIC_CACHE, APP_SHELL_CACHE];
+  const validCaches = [STATIC_CACHE, APP_SHELL_CACHE, GUIDE_CACHE];
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
@@ -63,6 +65,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // PDF downloads and direct PDF navigation must never fall back to the SPA.
+  if (GUIDE_PATH.test(url.pathname) && url.origin === self.location.origin) {
+    event.respondWith(serveGuide(request));
+    return;
+  }
+
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigationRequest(request));
     return;
@@ -80,6 +88,21 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(staleWhileRevalidate(request));
 });
+
+async function serveGuide(request) {
+  const cache = await caches.open(GUIDE_CACHE).catch(() => null);
+  const path = new URL(request.url).pathname;
+  const saved = await cache?.match(path);
+  if (saved) return saved;
+  try {
+    const response = await fetch(request);
+    if (response.ok && response.headers.get('content-type')?.includes('application/pdf')) {
+      if (response.status === 200 && cache) await cache.put(path, response.clone()).catch(() => {});
+      return response;
+    }
+  } catch { /* Missing guides retry on the next connected launch. */ }
+  return new Response('Connect to download this guide.', { status: 503 });
+}
 
 async function cacheFirstStrategy(request) {
   const cachedResponse = await caches.match(request);
@@ -129,6 +152,10 @@ async function handleNavigationRequest(request) {
 }
 
 self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SAVE_GUIDES' && Array.isArray(event.data.paths)) {
+    const paths = [...new Set(event.data.paths.filter(path => typeof path === 'string' && GUIDE_PATH.test(path)))];
+    event.waitUntil(Promise.allSettled(paths.map(path => serveGuide(new Request(new URL(path, self.location.origin))))));
+  }
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }

@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 import { authorizeExport, fetchExportEntitlement } from "@/lib/export-access";
 import { PlanPricing } from "@/components/PlanPricing";
 import { Layout } from "@/components/Layout";
@@ -92,6 +93,7 @@ type ManualBackupResponse = {
 };
 
 export default function Settings() {
+  const isFree = useFreePlan();
   const { user, account, isTrial } = useAuth();
   const { data: farmSettings, isLoading } = useFarmSettings();
   const { data: animals } = useAnimals();
@@ -593,7 +595,7 @@ export default function Settings() {
     if (pendingSyncCount > 0) {
       toast({
         title: "Sync required before reset",
-        description: `You have ${pendingSyncCount} unsynced change(s). Unsynced local records detected. Export a backup or sync successfully before continuing.`,
+        description: `You have ${pendingSyncCount} unsynced change(s). Unsynced local records detected. Keep this device signed in and sync successfully before continuing.`,
         variant: "destructive",
       });
       return;
@@ -904,7 +906,9 @@ export default function Settings() {
     if (pendingSyncCount > 0 || (localAnimalCount > 0 && serverAnimalCount === 0)) {
       toast({
         title: 'Unsynced local records detected',
-        description: 'Export CSV Backup or sync successfully before continuing. Server returned no animals while this device has local records.',
+        description: pendingSyncCount > 0
+          ? 'Keep this device signed in. Reconnect and sync your pending changes before continuing.'
+          : 'The server returned no animals while this device has local records. Keep the local copy and contact support.',
         variant: 'destructive',
       });
       return false;
@@ -1296,7 +1300,7 @@ export default function Settings() {
                 </Button>
              </div>
              
-             <div className="p-4 bg-secondary rounded border border-border">
+             {!isFree && <div className="p-4 bg-secondary rounded border border-border">
                 <h4 className="font-bold text-sm uppercase mb-2">Export Herd Database</h4>
                 <p className="text-xs text-muted-foreground mb-4">Download your complete herd database in farmer-friendly formats. CSV is the approved spreadsheet roundtrip format in this build. CSV backup includes animal records and image references. Full image-file backup will be added in the Android/production backup phase.</p>
                 
@@ -1329,7 +1333,7 @@ export default function Settings() {
                 <p className="text-[10px] text-muted-foreground mt-3 text-center">
                   {animals?.length || 0} animals | {breedingEvents?.length || 0} breeding events | {matingGroups?.length || 0} mating groups
                 </p>
-             </div>
+             </div>}
              
              <div className="p-4 bg-secondary rounded border border-border">
                 <h4 className="font-bold text-sm uppercase mb-2">Import Animals (CSV)</h4>
@@ -2108,9 +2112,9 @@ export default function Settings() {
               <p><strong>Will remove:</strong> local cache, this device session, pending local queue.</p>
               <p><strong>Will not remove:</strong> server/cloud account data and admin access codes.</p>
               <p className="mt-2"><strong>Current unsynced items:</strong> {pendingSyncCount}</p>
-              <Button type="button" variant="outline" className="mt-3 h-7 text-[11px]" onClick={() => void exportCSV()}>
+              {!isFree && <Button type="button" variant="outline" className="mt-3 h-7 text-[11px]" onClick={() => void exportCSV()}>
                 Export CSV Backup
-              </Button>
+              </Button>}
             </div>
             <Input
               value={clearCacheConfirmText}
