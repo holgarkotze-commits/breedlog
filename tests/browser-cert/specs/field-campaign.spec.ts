@@ -51,6 +51,9 @@ test("Free workspace displays real herd totals, current weights and usable farm 
   await page.locator("#account-password").fill("Synthetic-local-only-password");
   await page.locator("#accepted-terms").check();
   await page.getByTestId("button-account-submit").click();
+  // A click would scroll to an off-screen recovery panel and hide a broken signup.
+  await expect(page.locator("#new-recovery-code")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".flock-page")).toHaveCount(0);
   await page.locator("#saved-recovery-code").check();
   await page.getByTestId("button-save-recovery-code").click();
   await expect(page.getByTestId("button-trial-add-animals")).toBeVisible();

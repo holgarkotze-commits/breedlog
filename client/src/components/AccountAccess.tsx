@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowLeft, Check, Clipboard, KeyRound, ShieldCheck } from "lucide-react";
 import { accountRequest, type AccountResult } from "@/lib/account-session";
+import { FlockLanding } from "./FlockLanding";
 import { LegalDialog } from "./FlockDialogs";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { FlockLogo } from "./ui/logo";
@@ -354,13 +355,17 @@ export default function AccountAccess({ onAuthenticated, onLegacy, fromLanding }
     </main>
   );
   if (!fromLanding || recoveryComplete) return form;
-  return <Dialog open onOpenChange={open => {
-    const query = window.history.state?.landing;
-    if (!open && !busy) navigate(query?.startsWith("?") ? "/" + query : "/", { replace: true });
-  }}>
-    <DialogContent aria-describedby={undefined} className="flock-auth-modal" onInteractOutside={e => e.preventDefault()}>
-      <DialogTitle className="sr-only">{title}</DialogTitle>
-      {form}
-    </DialogContent>
-  </Dialog>;
+  // The backdrop belongs to the dialog only. Both recovery screens replace it.
+  return <>
+    <FlockLanding covered />
+    <Dialog open onOpenChange={open => {
+      const query = window.history.state?.landing;
+      if (!open && !busy) navigate(query?.startsWith("?") ? "/" + query : "/", { replace: true });
+    }}>
+      <DialogContent aria-describedby={undefined} className="flock-auth-modal" onInteractOutside={e => e.preventDefault()}>
+        <DialogTitle className="sr-only">{title}</DialogTitle>
+        {form}
+      </DialogContent>
+    </Dialog>
+  </>;
 }

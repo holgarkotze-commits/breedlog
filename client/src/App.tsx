@@ -257,10 +257,7 @@ function AppContent() {
       return <FlockLanding />;
     }
     const fromLanding = location.startsWith("/auth/") && typeof window.history.state?.landing === "string";
-    return <>
-      {fromLanding && <FlockLanding covered />}
-      <AccountAccess fromLanding={fromLanding} onAuthenticated={completeAccountSignIn} onLegacy={() => navigate("/beta")} />
-    </>;
+    return <AccountAccess fromLanding={fromLanding} onAuthenticated={completeAccountSignIn} onLegacy={() => navigate("/beta")} />;
   }
 
   // Legacy beta workspaces retain their original invitation-based entry.
