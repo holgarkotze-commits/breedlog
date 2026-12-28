@@ -4,7 +4,7 @@ import { detectRuntimePlatform } from "@/lib/runtime-updates";
 import { saveFileInNativeDownloads } from "@/lib/native-file-save";
 
 const filename = "BREEDLOG-manual.pdf";
-const manualPath = "/guide/" + filename;
+const manualPath = "/guide/za/" + filename;
 
 export function ManualDownload() {
   const [notice, setNotice] = useState("");

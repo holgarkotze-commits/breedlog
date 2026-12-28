@@ -77,7 +77,7 @@ export function FlockLanding({ covered = false }: { covered?: boolean }) {
                   <li><strong>Add a ewe by tag.</strong> Link her lambs, record weights and log treatments as you go.</li>
                   <li><strong>Keep going offline.</strong> Open the app before leaving coverage. Reconnect and check that your changes have synced before signing out.</li>
                 </ol>
-                <p>Free includes 30 active animals on one device. Inactive history stays on file and frees up a slot. Printing and exports are Premium features. Paid plans and AI are not yet available.</p>
+                <p>Free includes 30 active animals on one device. Inactive history stays on file and frees up a slot. Printing and exports are Premium features. Paid checkout is closed. Ask BREEDLOG, the read-only AI assistant, is unavailable on Free.</p>
                 <StartFree />
               </DialogContent>
             </Dialog>

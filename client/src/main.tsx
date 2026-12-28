@@ -19,7 +19,7 @@ if ('serviceWorker' in navigator && shouldRegisterPwaServiceWorker()) {
       await navigator.serviceWorker.ready;
       await Promise.all([
         import("./pages/Help"),
-        fetch("/guide/BREEDLOG-manual.pdf").then(response => response.blob()),
+        fetch("/guide/za/BREEDLOG-manual.pdf").then(response => response.blob()),
       ]);
     } catch { /* Retry on the next connected launch. */ }
   };

@@ -98,7 +98,7 @@ export function PWAInstallPrompt() {
             </div>
           )}
           
-          <p className="text-sm">Your user manual is included in Help &amp; Info. <a className="underline" href="/guide/BREEDLOG-manual.pdf" download>Save a PDF copy</a></p>
+          <p className="text-sm">Your user manual is included in Help &amp; Info. <a className="underline" href="/guide/za/BREEDLOG-manual.pdf" download>Save a PDF copy</a></p>
           <div className="flex gap-2">
             {!isIOS && (
               <Button 

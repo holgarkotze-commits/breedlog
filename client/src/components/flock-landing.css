@@ -252,7 +252,10 @@
 .flock-auth-modal section { padding: 20px; }
 [role=dialog].flock-tour { width: min(94vw, 900px); max-width: none; max-height: 94dvh; gap: 14px; }
 .tour-stage { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: 15px; }
-.tour-stage img { width: auto; height: min(58dvh, 550px); max-width: 100%; object-fit: contain; margin: auto; }
+.tour-stage > img { width: auto; height: min(58dvh, 550px); max-width: 100%; object-fit: contain; margin: auto; }
+.tour-text figure { margin: 16px 0 0; }
+.tour-text figure img { display: block; max-height: min(25dvh, 218px); max-width: 100%; width: auto; object-fit: contain; }
+.tour-text figcaption { margin-top: 6px; font-size: 12px; color: #ced7e3; }
 .tour-text { padding-inline: 1vw; }
 .tour-text strong { text-transform: uppercase; letter-spacing: .12em; font-size: 13px; }
 .tour-text h3 { margin: 10px 0 18px; font: 750 clamp(27px, 3vw, 42px)/1.08 "DM Sans", sans-serif; }
@@ -272,7 +275,11 @@
   [role=dialog].flock-tour { padding: 18px 14px; gap: 9px; grid-template-columns: minmax(0,1fr); }
   .flock-dialog.flock-tour h2 { font-size: 19px; }
   .tour-stage { display: flex; flex-direction: column; gap: 10px; }
-  .tour-stage img { height: clamp(220px, 94dvh - 340px, 440px); }
+  .tour-stage > img { height: clamp(220px, 94dvh - 340px, 440px); }
+  .tour-stage:has(figure) > img { height: clamp(224px, 80dvh - 371px, 440px); }
+  .tour-text figure { margin: 8px auto 0; }
+  .tour-text figure img { max-height: 14dvh; margin: auto; }
+  .tour-text figcaption { text-align: center; }
   .tour-text h3 { font-size: 23px; margin: 3px 0 6px; }
   .tour-text p { font-size: 15px; line-height: 1.35; }
   .tour-files { font-size: 13px; gap: 12px; }

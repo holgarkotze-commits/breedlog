@@ -68,6 +68,9 @@ test("Free workspace displays real herd totals, current weights and usable farm 
     expect(response.ok(), animal.tagId + " HTTP " + response.status()).toBeTruthy();
     if (animal.tagId === "EWE-101") eweId = (await response.json()).id;
   }
+  const ai = await page.request.get("/api/ai/health");
+  expect(ai.status()).toBe(403);
+  expect(await ai.json()).toMatchObject({ code: "COMING_SOON" });
   for (const route of ["animals", "breeding", "health", "records", "analysis", "genetics", ""]) {
     await page.goto("/" + route);
     await expect(page.locator("main h1").first()).toBeVisible();

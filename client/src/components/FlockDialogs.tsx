@@ -30,7 +30,7 @@ export function SupportDialog() {
       <p>For sign-in help, choose <strong>Forgot password?</strong> on the sign-in screen. For a sync issue, keep your records on this device until you see <strong>All synced</strong>.</p>
       <a className="flock-start" href={`mailto:${address}?subject=BREEDLOG%20support&body=${encodeURIComponent(body)}`} target="_blank" rel="noopener noreferrer"><Mail aria-hidden /> Contact support</a>
       <p className="text-sm">This opens a draft in your email app. If nothing opens, write to <strong className="select-all">{address}</strong>.</p>
-      <a download href="/guide/BREEDLOG-manual.pdf" className="underline">Download user manual (PDF)</a>
+      <a download href="/guide/za/BREEDLOG-manual.pdf" className="underline">Download user manual (PDF)</a>
     </DialogContent>
   </Dialog>;
 }
@@ -57,6 +57,10 @@ export function TourDialog() {
           <strong>{chapter.section}</strong>
           <h3>{chapter.title}</h3>
           <p>{chapter.intro}</p>
+          {chapter.photo && <figure>
+            <img src={`/guide/flock/${chapter.photo.file}`} alt={chapter.photo.alt} />
+            <figcaption>{chapter.photo.alt} · {chapter.photo.credit}</figcaption>
+          </figure>}
         </div>
         <img key={chapter.id} src={`/guide/${chapter.id}.png`} alt={chapter.alt} width="585" height="1266" />
       </div>
@@ -68,8 +72,8 @@ export function TourDialog() {
         <button aria-label={index === last ? "Restart tour" : "Next slide"} onClick={() => move(index === last ? 0 : index+1)}>{index === last ? "↺" : <ChevronRight />}</button>
       </div>
       <div className="tour-files">
-        <a download href="/guide/BREEDLOG-tour.pdf"><Download size={16} /> Presentation (PDF)</a>
-        <a download href="/guide/BREEDLOG-manual.pdf"><Download size={16} /> User manual (PDF)</a>
+        <a download href="/guide/za/BREEDLOG-tour.pdf"><Download size={16} /> Presentation (PDF)</a>
+        <a download href="/guide/za/BREEDLOG-manual.pdf"><Download size={16} /> User manual (PDF)</a>
       </div>
     </DialogContent>
   </Dialog>;
