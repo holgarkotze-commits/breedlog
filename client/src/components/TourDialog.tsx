@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, Expand, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, PlayCircle, Expand, RotateCcw } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
+import { GuideDownloads } from "./GuideDownloads";
 import slides from "@/content/flock-tour.json";
 import mark from "@/assets/breedlog-logo-mark.png";
 import "./flock-tour.css";
@@ -93,10 +94,7 @@ function TourViewer() {
           </optgroup>)}
         </select>
         <button aria-label={index === last ? "Restart tour" : "Next slide"} onClick={() => move(index === last ? 0 : index+1,true)}>{index === last ? <RotateCcw /> : <ChevronRight />}</button>
-        <div className="tour-files">
-          <a download="BREEDLOG-tour.pdf" href="/guide/tour/BREEDLOG-tour.pdf"><Download size={16} /> Tour PDF</a>
-          <a download href="/guide/za/BREEDLOG-manual.pdf"><Download size={16} /> Manual PDF</a>
-        </div>
+        <GuideDownloads variant="tour" />
       </div>
     </div>
   </DialogContent>;
@@ -117,9 +115,11 @@ function ZoomImage({src, alt, active, screen = false}: {src:string;alt:string;ac
   </Dialog>;
 }
 
-export function TourDialog() {
+export function TourDialog({ hero = false }: { hero?: boolean }) {
   return <Dialog>
-    <DialogTrigger>About BREEDLOG</DialogTrigger>
+    <DialogTrigger className={hero ? "flock-watch" : undefined}>
+      {hero ? <><PlayCircle size={20} aria-hidden /> Take the tour</> : "About BREEDLOG"}
+    </DialogTrigger>
     <TourViewer />
   </Dialog>;
 }

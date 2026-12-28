@@ -1,3 +1,4 @@
+import { registerGuideRoutes } from "./guide-analytics";
 import { localizedPricing, BREEDLOG_PRICING_VERSION } from "@shared/commercial";
 import type { Express, Request, Response, NextFunction } from "express";
 import type { Server } from "http";
@@ -204,6 +205,7 @@ export async function registerRoutes(
   // Register BreedLog AI Assistant routes after deletion gating so recovery
   // windows suspend AI access just like the rest of the workspace.
   registerAIRoutes(app);
+  registerGuideRoutes(app, storage, requireAdminPin);
 
   // === MANAGED ACCOUNT AUTHENTICATION ===
   app.get("/api/auth/devices", requireAuth, async (req, res) => {

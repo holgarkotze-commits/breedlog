@@ -1,3 +1,4 @@
+import { GuideDownloads } from "./GuideDownloads";
 import { Mail } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { LEGAL_DOCUMENTS } from "@/content/legal";
@@ -28,7 +29,7 @@ export function SupportDialog() {
       <p>For sign-in help, choose <strong>Forgot password?</strong> on the sign-in screen. For a sync issue, keep your records on this device until you see <strong>All synced</strong>.</p>
       <a className="flock-start" href={`mailto:${address}?subject=BREEDLOG%20support&body=${encodeURIComponent(body)}`} target="_blank" rel="noopener noreferrer"><Mail aria-hidden /> Contact support</a>
       <p className="text-sm">This opens a draft in your email app. If nothing opens, write to <strong className="select-all">{address}</strong>.</p>
-      <a download href="/guide/za/BREEDLOG-manual.pdf" className="underline">Download user manual (PDF)</a>
+      <GuideDownloads />
     </DialogContent>
   </Dialog>;
 }

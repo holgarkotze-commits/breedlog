@@ -56,7 +56,30 @@ test("slideshow cycles through real campaign assets, supports pause and respects
   await expect(page.getByLabel("Play slideshow")).toBeVisible();
 });
 
-test("all tour screens load and both PDFs download, including an offline installed manual", async ({page}) => {
+test("homepage guides require no signup and installation does not count as a request", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", req => {
+    if (req.url().endsWith("/api/guide-downloads")) requests.push(req.postDataJSON().guide);
+  });
+  await page.setViewportSize({width: 360, height: 800});
+  await page.goto("/?utm_source=field");
+  await page.getByRole("button",{name:"Take the tour"}).click();
+  await expect(page.getByRole("dialog",{name:"About BREEDLOG"})).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(requests).toEqual([]);
+  for (const id of ["manual","tour"]) {
+    const pending = page.waitForEvent("download");
+    await page.getByRole("link", {name: "Download " + id + " (PDF)"}).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe("BREEDLOG-" + id + ".pdf");
+    expect(await file.failure()).toBeNull();
+    await expect(page).toHaveURL(/utm_source=field/);
+  }
+  await expect.poll(() => requests).toEqual(["manual","tour"]);
+});
+
+test("all tour screens load and both PDFs download, including both guides in the installed app offline", async ({page}) => {
   await page.goto("/");
   await page.getByRole("button", { name: "About BREEDLOG" }).click();
   const dialog = page.getByRole("dialog");
@@ -101,16 +124,27 @@ test("all tour screens load and both PDFs download, including an offline install
   await stage.getByLabel("Enlarge app screen").click();
   await expect(page.getByRole("dialog",{name:"App screen"})).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", {name:"App screen"})).toHaveCount(0);
+  await expect(stage.getByLabel("Enlarge app screen")).toBeFocused();
   await dialog.getByLabel("Tour progress").focus();
+  await expect(dialog.getByLabel("Tour progress")).toBeFocused();
   await page.keyboard.press("End");
   await expect(choose).toHaveValue(String(chapters.length-1));
   await dialog.locator(".tour-track").evaluate(el => el.scrollLeft = 2 * el.clientWidth);
   await expect(choose).toHaveValue("2");
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {timeout:15000}).toBe(true);
+  const requests: string[] = [];
+  page.on("request", req => {
+    if (req.url().endsWith("/api/guide-downloads")) requests.push(req.url());
+  });
   await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
   await expect.poll(() => page.evaluate(async () => (await caches.match("/guide/za/BREEDLOG-manual.pdf"))?.headers.get("content-type")), {timeout:15000}).toContain("application/pdf");
   for (const key of ["tour","manual"]) {
-    if (key === "manual") await page.context().setOffline(true);
+    if (key === "tour") {
+      await expect.poll(() => page.evaluate(async () => (await caches.match("/guide/tour/BREEDLOG-tour.pdf"))?.headers.get("content-type")), {timeout:30000}).toContain("application/pdf");
+      expect(requests).toHaveLength(0);
+      await page.context().setOffline(true);
+    }
     const file = "BREEDLOG-" + key + ".pdf";
     const folder = key === "tour" ? "tour" : "za";
     const download = page.waitForEvent("download", {timeout:10000});

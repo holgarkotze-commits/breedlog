@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Link, useLocation } from "wouter";
 import { KNOWLEDGE_BASE, type KnowledgeEntry } from "@shared/breedlog-knowledge";
 import { FIELD_TEST_VERSION_LABEL } from "@shared/version";
-import { ManualDownload } from "@/components/ManualDownload";
+import { GuideDownloads } from "@/components/GuideDownloads";
 
 const SECTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "Getting Started": BookOpen,
@@ -244,7 +244,7 @@ export default function HelpPage() {
         <section className="p-4">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-lg">BREEDLOG user manual</h2>
-            <ManualDownload />
+            <GuideDownloads />
           </div>
           {chapters.map((chapter, i) => <div key={chapter.id}>
             {chapter.section !== chapters[i-1]?.section && <h3 className="pt-5 pb-2 text-primary font-bold">{chapter.section}</h3>}

@@ -1,3 +1,6 @@
+import type { Guide, GuideAnalytics } from "@shared/guides";
+import { guideReport, type GuideCounts, type GuideAccount } from "./guide-analytics";
+import { guideDownloads } from "@shared/schema";
 import { normalizeAnimalStatus } from "@shared/animal-status";
 import { db, pool } from "./db";
 import { memoryPaymentTransact, sqlPaymentTransact } from "./paytoday-store";
@@ -226,6 +229,9 @@ export interface IStorage {
   getAccountAuditEvents(accountId: string): Promise<AccountAuditEvent[]>;
   purgeManagedAccount(accountId: string): Promise<void>;
   
+  recordGuideDownload(accountId: string | undefined, guide: Guide): Promise<void>;
+  getGuideAnalytics(): Promise<GuideAnalytics>;
+
   // System Settings (global app config)
   getSystemSetting(key: string): Promise<string | undefined>;
   consumeAuthAttempt(key: string, window: number, limit: number): Promise<boolean>;
@@ -1125,6 +1131,37 @@ export class DatabaseStorage implements IStorage {
     return state.window === window && Number.isSafeInteger(state.count) && state.count > 0 && state.count <= limit;
   }
 
+  async recordGuideDownload(accountId: string | undefined, guide: Guide) {
+    await db.insert(guideDownloads)
+      .values({ audience: accountId ? "account:" + accountId : "guests", accountId, [guide]: 1 })
+      .onConflictDoUpdate({
+        target: guideDownloads.audience,
+        set: { [guide]: sql`${guideDownloads[guide]} + 1`, last: sql`now()` },
+      });
+  }
+
+  async getGuideAnalytics() {
+    // Join the current entitlement and subscription in a single database snapshot.
+    // The payment-order candidate tables are optional and may not exist.
+    const rows = await pool.query<{
+      email: string; workspace: string; master: boolean; subscription: string | null; entitlement: string | null;
+      tour: number; manual: number; last: Date | null;
+    }>(`
+      SELECT a.email, w.workspace_user_id AS workspace, m.value = '1' AS master,
+             e.value AS entitlement, s.value AS subscription, d.tour, d.manual, d.last_request AS last
+        FROM accounts a JOIN account_workspaces w ON w.account_id = a.id
+        LEFT JOIN guide_downloads d ON d.account_id = a.id
+        LEFT JOIN system_settings e ON e.key = 'commercial:entitlement:' || w.workspace_user_id
+        LEFT JOIN system_settings s ON s.key = 'commercial:subscription:' || w.workspace_user_id
+        LEFT JOIN system_settings m ON m.key = 'commercial:master_workspace:' || w.workspace_user_id
+       WHERE a.status = 'active' AND (d.account_id IS NOT NULL OR s.key IS NOT NULL)
+    `);
+    const [guests] = await db.select().from(guideDownloads).where(eq(guideDownloads.audience, "guests"));
+    return guideReport(rows.rows.map(row => ({
+      ...row, downloads: row.last ? { tour: row.tour, manual: row.manual, last: row.last } : undefined,
+    })), guests);
+  }
+
   async getSystemSetting(key: string): Promise<string | undefined> {
     const results = await this.animalDb.select()
       .from(systemSettings)
@@ -1511,6 +1548,29 @@ export class InMemoryStorage implements IStorage {
   private activations = new Map<number, UserActivation>();
   private settings = new Map<string, string>();
   paymentTransaction = memoryPaymentTransact(this.settings);
+  private readonly downloads = new Map<string | undefined, GuideCounts>();
+  async recordGuideDownload(accountId: string | undefined, guide: Guide) {
+    const counts = this.downloads.get(accountId) ?? { tour: 0, manual: 0, last: this.now() };
+    counts[guide]++;
+    counts.last = this.now();
+    this.downloads.set(accountId, counts);
+  }
+
+  async getGuideAnalytics() {
+    const rows: GuideAccount[] = [];
+    for (const { accountId, workspaceUserId: workspace } of this.accountWorkspacesMap.values()) {
+      const account = this.accounts.get(accountId);
+      if (account?.status !== "active") continue;
+      rows.push({
+        email: account.email, workspace,
+        master: this.settings.get("commercial:master_workspace:" + workspace) === "1",
+        entitlement: this.settings.get("commercial:entitlement:" + workspace),
+        subscription: this.settings.get("commercial:subscription:" + workspace),
+        downloads: this.downloads.get(accountId),
+      });
+    }
+    return guideReport(rows, this.downloads.get(undefined));
+  }
   private accounts = new Map<string, Account>();
   private accountWorkspacesMap = new Map<string, AccountWorkspace>();
   private accountDevicesMap = new Map<string, AccountDevice>();
@@ -1902,6 +1962,7 @@ export class InMemoryStorage implements IStorage {
     for (const [id, token] of this.accountTokensMap.entries()) if (token.accountId === accountId) this.accountTokensMap.delete(id);
     for (const [id, device] of this.accountDevicesMap.entries()) if (device.accountId === accountId) this.accountDevicesMap.delete(id);
     for (const [id, accountWorkspace] of this.accountWorkspacesMap.entries()) if (accountWorkspace.accountId === accountId) this.accountWorkspacesMap.delete(id);
+    this.downloads.delete(accountId);
     this.accounts.delete(accountId);
 
     for (const user of this.users.values()) {

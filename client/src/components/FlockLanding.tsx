@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { LegalDialog, SupportDialog } from "./FlockDialogs";
+import { GuideDownloads } from "./GuideDownloads";
 import { TourDialog } from "./TourDialog";
 import { ArrowRight, Pause, Play } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -106,8 +107,12 @@ export function FlockLanding({ covered = false }: { covered?: boolean }) {
                 <h1 id="flock-heading">{selected?.line ?? "Know your flock."}<br /><span>{selected?.accent ?? "Even offline."}</span></h1>
                 <p>{selected?.text ?? "Record lambing, weights and treatments right in the field. Your records sync when you’re back online."}</p>
               </div>
-              <StartFree />
+              <div className="flock-actions">
+                <StartFree />
+                <TourDialog hero />
+              </div>
               <small>30 active animals <span>·</span> No card required</small>
+              <GuideDownloads variant="landing" />
             </div>
             <figure className="flock-preview" onPointerEnter={e => { if (e.pointerType === "mouse") setHover(true); }} onPointerLeave={() => setHover(false)}>
               <div className="flock-slides">

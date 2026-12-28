@@ -1,3 +1,4 @@
+import { GuideAnalyticsPanel } from "@/components/GuideAnalyticsPanel";
 import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -697,9 +698,9 @@ export default function AdminPage() {
             <div>
               <h1 className="text-2xl font-bold flex items-center gap-2">
                 <ShieldCheck className="h-6 w-6 text-primary" />
-                Beta Access Admin
+                BREEDLOG Admin
               </h1>
-              <p className="text-muted-foreground">Manage invite codes and testers</p>
+              <p className="text-muted-foreground">Downloads, customers and tester activity</p>
             </div>
           </div>
           <Button 
@@ -752,6 +753,7 @@ export default function AdminPage() {
           </div>
         </Alert>
         
+        <GuideAnalyticsPanel request={adminApiRequest} />
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

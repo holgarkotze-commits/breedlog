@@ -101,6 +101,7 @@ test("Free workspace displays real herd totals, current weights and usable farm 
   await page.getByText("1. Your flock at a glance", { exact: true }).click();
   await expect(page.getByText(/Enter an email you can access/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Download manual (PDF)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download tour (PDF)" })).toBeVisible();
   await page.goto("/");
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.screenshot({ animations: "disabled", path: test.info().outputPath("desktop.png") });

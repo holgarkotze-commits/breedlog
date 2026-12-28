@@ -8,7 +8,7 @@ export * from "./models/auth";
 export * from "./models/chat";
 
 // Import users table for foreign key references
-import { users } from "./models/auth";
+import { users, accounts } from "./models/auth";
 
 // === MATING GROUPS ===
 export const matingGroups = pgTable("mating_groups", {
@@ -663,6 +663,16 @@ export const userActivationsRelations = relations(userActivations, ({ one }) => 
 export const insertUserActivationSchema = createInsertSchema(userActivations).omit({ id: true, activatedAt: true, lastOnlineCheck: true });
 export type UserActivation = typeof userActivations.$inferSelect;
 export type InsertUserActivation = z.infer<typeof insertUserActivationSchema>;
+
+// One aggregate for guests and one row per managed downloader. Paid customer
+// membership is projected from billing records, never maintained by the client.
+export const guideDownloads = pgTable("guide_downloads", {
+  audience: text("audience").primaryKey(),
+  accountId: varchar("account_id").references(() => accounts.id, { onDelete: "cascade" }),
+  tour: integer("tour").notNull().default(0),
+  manual: integer("manual").notNull().default(0),
+  last: timestamp("last_request", { withTimezone: true }).notNull().defaultNow(),
+});
 
 // === ACTIVITY TELEMETRY ===
 

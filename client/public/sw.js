@@ -1,6 +1,8 @@
 const STATIC_CACHE = 'breedlog-static-v4';
 const APP_SHELL_CACHE = 'breedlog-shell-v4';
 
+const GUIDE_CACHE = 'breedlog-guides-20261228';
+const GUIDE_PATH = /^\/guide\/(?:za\/BREEDLOG-manual|tour\/BREEDLOG-tour)\.pdf$/;
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -28,7 +30,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   console.log('[SW] Activating service worker...');
-  const validCaches = [STATIC_CACHE, APP_SHELL_CACHE];
+  const validCaches = [STATIC_CACHE, APP_SHELL_CACHE, GUIDE_CACHE];
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
@@ -64,7 +66,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // PDF downloads and direct PDF navigation must never fall back to the SPA.
-  if (/^\/guide\/(?:(?:za\/)?BREEDLOG-(?:manual|tour)|tour\/BREEDLOG-tour)\.pdf$/.test(url.pathname)) {
+  if (GUIDE_PATH.test(url.pathname) && url.origin === self.location.origin) {
     event.respondWith(serveGuide(request));
     return;
   }
@@ -88,15 +90,18 @@ self.addEventListener('fetch', (event) => {
 });
 
 async function serveGuide(request) {
-  const cache = await caches.open(STATIC_CACHE);
+  const cache = await caches.open(GUIDE_CACHE).catch(() => null);
+  const path = new URL(request.url).pathname;
+  const saved = await cache?.match(path);
+  if (saved) return saved;
   try {
     const response = await fetch(request);
     if (response.ok && response.headers.get('content-type')?.includes('application/pdf')) {
-      if (response.status === 200) await cache.put(request, response.clone()).catch(() => {});
+      if (response.status === 200 && cache) await cache.put(path, response.clone()).catch(() => {});
       return response;
     }
-  } catch { /* The installed app can serve the last complete copy. */ }
-  return (await cache.match(request)) || new Response('Connect to download this guide.', { status: 503 });
+  } catch { /* Missing guides retry on the next connected launch. */ }
+  return new Response('Connect to download this guide.', { status: 503 });
 }
 
 async function cacheFirstStrategy(request) {
@@ -147,6 +152,10 @@ async function handleNavigationRequest(request) {
 }
 
 self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SAVE_GUIDES' && Array.isArray(event.data.paths)) {
+    const paths = [...new Set(event.data.paths.filter(path => typeof path === 'string' && GUIDE_PATH.test(path)))];
+    event.waitUntil(Promise.allSettled(paths.map(path => serveGuide(new Request(new URL(path, self.location.origin))))));
+  }
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }

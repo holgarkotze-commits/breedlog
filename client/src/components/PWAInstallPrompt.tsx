@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { GuideDownloads } from "./GuideDownloads";
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -98,7 +99,10 @@ export function PWAInstallPrompt() {
             </div>
           )}
           
-          <p className="text-sm">Your user manual is included in Help &amp; Info. <a className="underline" href="/guide/za/BREEDLOG-manual.pdf" download>Save a PDF copy</a></p>
+          <div className="text-sm">
+            Stay connected during setup to save both guides for offline use in Help &amp; Info.
+            <GuideDownloads />
+          </div>
           <div className="flex gap-2">
             {!isIOS && (
               <Button 

@@ -73,6 +73,17 @@ test("SQL-backed farmer accounts persist with isolated sessions and one-time rec
     assert.equal(a.status, 201);
     assert.equal(b.status, 201);
     assert.notEqual(a.body.profile.workspaceUserId, b.body.profile.workspaceUserId);
+    await t.test("guide counters survive concurrent downloads without merging customers", async () => {
+      const stores = [storage, new DatabaseStorage()];
+      await Promise.all(Array.from({length: 12}, (_, i) =>
+        stores[i % 2].recordGuideDownload(a.body.profile.accountId, i % 3 === 0 ? "manual" : "tour")));
+      const report = await new DatabaseStorage().getGuideAnalytics();
+      const row = report.free.find(customer => customer.email === `sql-a-${nonce}@example.test`);
+      assert.equal(row?.tour, 8);
+      assert.equal(row?.manual, 4);
+      assert.ok(!report.free.some(customer => customer.email === `sql-b-${nonce}@example.test`));
+      assert.ok(!report.paid.some(customer => customer.email === row?.email));
+    });
     await t.test("concurrent signup/login/recovery HTTP requests cannot bypass identity budgets", async () => {
       const email = `sql-a-${nonce}@example.test`;
       for (const [path, body, admitted] of [

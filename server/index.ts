@@ -145,7 +145,7 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
+      if (capturedJsonResponse && !path.toLowerCase().startsWith("/api/admin/guide-analytics")) {
         // Redact credential-bearing fields and truncate: raw bodies here
         // previously wrote 365-day device tokens and full backup payloads
         // into production logs.
@@ -208,6 +208,14 @@ async function runStartupMigrations() {
         created_at timestamp DEFAULT now(),
         updated_at timestamp DEFAULT now(),
         last_login_at timestamp
+      );
+
+      CREATE TABLE IF NOT EXISTS guide_downloads (
+        audience text PRIMARY KEY,
+        account_id varchar REFERENCES accounts(id) ON DELETE CASCADE,
+        tour integer NOT NULL DEFAULT 0,
+        manual integer NOT NULL DEFAULT 0,
+        last_request timestamptz NOT NULL DEFAULT now()
       );
 
       CREATE TABLE IF NOT EXISTS account_workspaces (

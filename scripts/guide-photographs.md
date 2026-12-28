@@ -1,6 +1,6 @@
 # BREEDLOG South Africa guide photographs
 
-These files are for the local review edition. Before public distribution, confirm commercial use with the organisations below or replace the affected originals and recapture the corresponding profiles. The CC0 photograph has its own [dedication](https://creativecommons.org/publicdomain/zero/1.0/).
+The owner confirmed on 28 December 2026 that BREEDLOG can use the illustrated tour and manual photographs. Keep original credits and applicable licence notices with the files. The CC0 photograph has its own [dedication](https://creativecommons.org/publicdomain/zero/1.0/).
 
 The register uses fictional tags. The photographs illustrate the workflows and do not establish the identity or pedigree of any photographed animal. The app supplies its own thumbnails. The guide displays the source photographs at their original proportions.
 
@@ -26,4 +26,4 @@ The register uses fictional tags. The photographs illustrate the workflows and d
 
 The Van Rooy ewe and lamb appear on the cover and both linked profiles. The ram in the parent picker is the Van Rooy ram. The Dormer and Meatmaster examples also appear on the register and their own profiles. The Dorper flock appears on the sold animal profile. The Boer goat is a farm reference document.
 
-Run `node scripts/build-field-guide.mjs` to generate both PDFs in `client/public/guide/za`. The web tour uses the dark screen captures in `client/public/guide`. Manual chapters marked `light` use the matching PNG in `scripts/guide-light`.
+The current downloads are listed in `shared/guides.ts`. Run `node scripts/build-flock-tour.mjs` for the tour. Its credits are in `scripts/tour-credits.json`. The original `scripts/build-field-guide.mjs` produces the manual and an older tour edition under `client/public/guide/za`. Manual chapters marked `light` use the matching PNG in `scripts/guide-light`.

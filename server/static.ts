@@ -35,6 +35,9 @@ export function serveStatic(app: Express) {
     }),
   );
 
+  // A missing guide must never produce a successful HTML download.
+  app.use("/guide", (_req, res) => { res.status(404).end(); });
+
   // SPA fallback — serve index.html for all non-API routes (never cache it)
   app.get("*", (req, res, next) => {
     if (req.path.startsWith("/api/")) {
