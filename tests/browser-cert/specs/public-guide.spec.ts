@@ -1,3 +1,4 @@
+import { dismissWithEscape } from "../dialog";
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -15,8 +16,7 @@ test("public dialogs preserve the page, campaign and unsent registration", async
       await expect(mail).toHaveAttribute("target", "_blank");
       await expect(mail).toHaveAttribute("href", /^mailto:support@stitchworx\.net\?subject=BREEDLOG%20support&body=.+/);
     }
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
+    await dismissWithEscape(dialog);
   }
   await page.getByRole("button", {name:"How it works"}).click();
   await dialog.getByRole("link", { name: "Start my free flock book" }).click();
@@ -27,13 +27,12 @@ test("public dialogs preserve the page, campaign and unsent registration", async
   const privacy = page.getByRole("dialog", {name:"Privacy Policy"});
   await expect(privacy).toBeVisible();
   await expect(privacy.getByRole("button", {name:"Close"})).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", {name:"Privacy Policy"})).toHaveCount(0);
+  await dismissWithEscape(privacy);
   await expect(dialog.getByTestId("form-register")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Privacy Policy" })).toBeFocused();
   await expect(page.locator("#account-email")).toHaveValue("guide@example.test");
   await expect(page.locator("#accepted-terms")).not.toBeChecked();
-  await page.keyboard.press("Escape");
+  await dismissWithEscape(dialog);
   await expect(page).toHaveURL(/topic=growth&utm_source=field/);
   await expect(dialog).toHaveCount(0);
   await page.getByRole("link", {name:"Sign in"}).click();
@@ -65,7 +64,7 @@ test("homepage guides require no signup and installation does not count as a req
   await page.goto("/?utm_source=field");
   await page.getByRole("button",{name:"Take the tour"}).click();
   await expect(page.getByRole("dialog",{name:"About BREEDLOG"})).toBeVisible();
-  await page.keyboard.press("Escape");
+  await dismissWithEscape(page.getByRole("dialog",{name:"About BREEDLOG"}));
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(requests).toEqual([]);
   for (const id of ["manual","tour"]) {
@@ -120,11 +119,11 @@ test("all tour screens load and both PDFs download, including both guides in the
   await expect(choose).toHaveValue("0");
   await stage.getByLabel("Enlarge photograph").click();
   await expect(page.getByRole("dialog",{name:"Photograph"})).toBeVisible();
-  await page.keyboard.press("Escape");
+  await dismissWithEscape(page.getByRole("dialog",{name:"Photograph"}));
+  await expect(stage.getByLabel("Enlarge photograph")).toBeFocused();
   await stage.getByLabel("Enlarge app screen").click();
   await expect(page.getByRole("dialog",{name:"App screen"})).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", {name:"App screen"})).toHaveCount(0);
+  await dismissWithEscape(page.getByRole("dialog",{name:"App screen"}));
   await expect(stage.getByLabel("Enlarge app screen")).toBeFocused();
   await dialog.getByLabel("Tour progress").focus();
   await expect(dialog.getByLabel("Tour progress")).toBeFocused();

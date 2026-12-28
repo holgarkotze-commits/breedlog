@@ -1,3 +1,4 @@
+import { dismissWithEscape } from "../dialog";
 import { expect, test, type Page } from "@playwright/test";
 
 async function checkWidth(page: Page) {
@@ -29,7 +30,7 @@ test("campaign links, task examples and both entry paths work on phones and desk
     await page.screenshot({ animations: "disabled", path: test.info().outputPath("landing-" + width + ".png"), fullPage: true });
     await page.getByRole("button", { name: "How it works" }).click();
     await expect(page.getByRole("dialog")).toContainText("30 active animals");
-    await page.keyboard.press("Escape");
+    await dismissWithEscape(page.getByRole("dialog"));
     await page.getByRole("link", { name: "Sign in" }).click();
     await expect(page.getByTestId("form-login")).toBeVisible();
     await page.getByRole("button", { name: "Forgot password?" }).click();
