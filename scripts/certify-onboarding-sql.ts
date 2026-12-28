@@ -17,7 +17,8 @@ if (process.env.CI !== "true") {
     await pool.end();
   }
   for (const script of ["db:push", "test:onboarding-db", "test:animal-limit-db", "test:paytoday-db"]) {
-    const result = spawnSync("npm", ["run", script], {
+    const npmCli = process.env.npm_execpath;
+    const result = spawnSync(npmCli ? process.execPath : "npm", npmCli ? [npmCli, "run", script] : ["run", script], {
       stdio: "inherit", timeout: 120_000,
       env: { ...process.env, BREEDLOG_ISOLATED_SQL_CERT: "1" },
     });

@@ -13,7 +13,11 @@ for (const args of [
   [process.execPath, ["--test", "scripts/hosted-readonly-smoke.test.mjs"]],
   [process.execPath, ["--import", "tsx", "scripts/certify-onboarding-sql.ts"]],
 ] as const) {
-  const result = spawnSync(args[0], [...args[1]], { stdio: "inherit", timeout: 240_000 });
+  // On Windows npm is a .cmd wrapper. Run its Node entry point without a shell.
+  const npmCli = args[0] === "npm" && process.env.npm_execpath;
+  const result = spawnSync(npmCli ? process.execPath : args[0], npmCli ? [npmCli, ...args[1]] : [...args[1]], {
+    stdio: "inherit", timeout: 240_000,
+  });
   if (result.status !== 0) process.exit(result.status || 1);
 }
 record(true);
