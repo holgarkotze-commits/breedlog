@@ -137,7 +137,7 @@
 .flock-health { background-position-x: 28.07%; }
 .flock-wrap footer { justify-content: center; gap: 3cqw; padding: 1.85cqw 0; font-size: clamp(14px, 1.14cqw, 17px); }
 .flock-wrap footer strong { letter-spacing: .18em; color: var(--gold); border-right: 1px solid currentColor; padding-right: 2.5cqw; }
-.flock-dialog {
+[role=dialog].flock-dialog {
   width: min(92vw, 510px);
   max-height: 90dvh;
   overflow-y: auto;
@@ -213,3 +213,76 @@
 .flock-account [role=checkbox] { min-width: 20px; min-height: 20px; }
 .flock-account button { white-space: normal; }
 .flock-page a, .flock-page button { touch-action: manipulation; }
+/* Public dialogs and campaign gallery */
+.flock-wrap footer button:hover, .tour-files a:hover { color: var(--gold); }
+.flock-header nav { gap: 2.4cqw; }
+.flock-slides { display: grid; overflow: hidden; }
+.flock-slides > div { grid-area: 1/1; transition: opacity .65s; }
+.flock-slides [aria-hidden="true"] { opacity: 0; }
+.flock-photo {
+  background: right center / 204% auto no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 18%), linear-gradient(transparent, black 8% 90%, transparent);
+  mask-composite: intersect;
+}
+.flock-controls, .flock-controls button, .tour-controls button, .tour-files, .tour-files a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.flock-controls button { width: 34px; height: 36px; color: var(--gold); }
+.flock-controls span { width: 9px; height: 9px; border-radius: 10px; background: #9da9bc; }
+.flock-controls [aria-pressed=true] span { background: var(--gold); width: 25px; }
+.flock-dialog { overscroll-behavior: contain; }
+.flock-account .legal-consent button { text-decoration: underline; color: white; }
+[role=dialog].flock-auth-modal {
+  padding: 0;
+  display: block;
+  width: min(94vw, 510px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  border-radius: 24px;
+  color: white;
+  background: #091321;
+}
+.flock-auth-modal .flock-account { display: block; min-height: 0; padding: 0; }
+.flock-auth-modal .flock-account > div { display: block; border: 0; }
+.flock-auth-modal aside { padding: 14px; min-height: 0; }
+.flock-auth-modal aside > div { display: none; }
+.flock-auth-modal .flock-logo { width: 194px; margin: auto; }
+.flock-auth-modal section { padding: 20px; }
+[role=dialog].flock-tour { width: min(94vw, 900px); max-width: none; max-height: 94dvh; gap: 14px; }
+.tour-stage { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: 15px; }
+.tour-stage img { width: auto; height: min(58dvh, 550px); max-width: 100%; object-fit: contain; margin: auto; }
+.tour-text { padding-inline: 1vw; }
+.tour-text strong { text-transform: uppercase; letter-spacing: .12em; font-size: 13px; }
+.tour-text h3 { margin: 10px 0 18px; font: 750 clamp(27px, 3vw, 42px)/1.08 "DM Sans", sans-serif; }
+.tour-text p { font-size: 19px; }
+.tour-controls { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 8px; }
+.tour-controls select, .tour-controls button { border-radius: 9px; background: #162338; padding: 8px; height: 44px; }
+.tour-controls button { background: var(--gold); color: var(--ink); font-weight: bold; }
+.tour-controls button:disabled { opacity: .4; }
+.tour-files { gap: 1.5em; color: var(--gold); font-size: 15px; }
+.tour-files a { gap: 6px; min-height: 35px; }
+@media (max-width: 760px) {
+  .flock-header { flex-direction: column; gap: 10px; padding-bottom: 6px; }
+  .flock-header nav { width: 100%; justify-content: space-around; }
+  .flock-header nav :is(button,a) { min-height: 36px; }
+  .flock-copy { padding-top: 5cqw; }
+  .flock-preview { width: min(86%, 375px); }
+  [role=dialog].flock-tour { padding: 18px 14px; gap: 9px; grid-template-columns: minmax(0,1fr); }
+  .flock-dialog.flock-tour h2 { font-size: 19px; }
+  .tour-stage { display: flex; flex-direction: column; gap: 10px; }
+  .tour-stage img { height: clamp(220px, 94dvh - 340px, 440px); }
+  .tour-text h3 { font-size: 23px; margin: 3px 0 6px; }
+  .tour-text p { font-size: 15px; line-height: 1.35; }
+  .tour-files { font-size: 13px; gap: 12px; }
+  .tour-files svg { display: none; }
+  .tour-controls select { font-size: 14px; text-overflow: ellipsis; }
+  .tour-controls { position: sticky; bottom: 0; background: var(--ink); }
+  [role=dialog].flock-auth-modal .flock-account > div { border-radius: 0; }
+  .flock-auth-modal section { padding: 15px; }
+  .flock-auth-modal input { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flock-slides > div { transition: none; }
+}

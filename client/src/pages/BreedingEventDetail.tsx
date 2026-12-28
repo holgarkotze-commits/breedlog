@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 import { Layout } from "@/components/Layout";
 import { useBreedingEvents, useDeleteBreedingEvent } from "@/hooks/use-breeding";
 import { useAnimals } from "@/hooks/use-animals";
@@ -24,6 +25,7 @@ import {
 } from "@/lib/export-template";
 
 export default function BreedingEventDetail() {
+  const isFree = useFreePlan();
   const [, params] = useRoute("/breeding/events/:id");
   const eventId = params?.id ? parseInt(params.id) : null;
   const [, navigate] = useLocation();
@@ -150,7 +152,7 @@ export default function BreedingEventDetail() {
             </div>
             
             <div className="flex flex-wrap gap-2">
-              <DropdownMenu>
+              {!isFree && <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" data-testid="button-export-event">
                     <Download className="w-4 h-4 mr-1" /> Export
@@ -161,7 +163,7 @@ export default function BreedingEventDetail() {
                     Export as PDF
                   </DropdownMenuItem>
                 </DropdownMenuContent>
-              </DropdownMenu>
+              </DropdownMenu>}
               
               <Button 
                 variant="outline" 

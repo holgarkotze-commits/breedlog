@@ -256,7 +256,11 @@ function AppContent() {
     if (location === "/" && !isInstalledBreedLogRuntime() && !localStorage.getItem("breedlog_account_session")) {
       return <FlockLanding />;
     }
-    return <AccountAccess onAuthenticated={completeAccountSignIn} onLegacy={() => navigate("/beta")} />;
+    const fromLanding = location.startsWith("/auth/") && typeof window.history.state?.landing === "string";
+    return <>
+      {fromLanding && <FlockLanding covered />}
+      <AccountAccess fromLanding={fromLanding} onAuthenticated={completeAccountSignIn} onLegacy={() => navigate("/beta")} />
+    </>;
   }
 
   // Legacy beta workspaces retain their original invitation-based entry.

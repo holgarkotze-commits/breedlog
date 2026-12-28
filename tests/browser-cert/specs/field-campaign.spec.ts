@@ -85,6 +85,20 @@ test("Free workspace displays real herd totals, current weights and usable farm 
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ animations: "disabled", path: test.info().outputPath((route || "dashboard") + ".png") });
   }
+  await page.goto("/lambs");
+  await expect(page.getByTestId("input-search-lambs")).toBeVisible();
+  await expect(page.getByTestId("button-export-lambs-pdf")).toHaveCount(0);
+  await page.goto("/settings");
+  await page.getByText("Data Management", { exact: true }).click();
+  await expect(page.getByTestId("button-download-import-template")).toBeVisible();
+  await expect(page.getByTestId("button-export-csv")).toHaveCount(0);
+  await expect(page.getByTestId("button-export-pdf")).toHaveCount(0);
+  await page.goto("/help");
+  await expect(page.getByRole("heading", { name: "BREEDLOG user manual" })).toBeVisible();
+  await page.getByText("1. Your flock at a glance", { exact: true }).click();
+  await expect(page.getByText(/Enter an email you can access/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download manual (PDF)" })).toBeVisible();
+  await page.goto("/");
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.screenshot({ animations: "disabled", path: test.info().outputPath("desktop.png") });
   await page.getByText("Open flock analysis").click();

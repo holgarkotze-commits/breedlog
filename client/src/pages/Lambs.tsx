@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 import { useState } from "react";
 import { Layout } from "@/components/Layout";
 import { useAnimals, useClassifyRamLamb, useConfirmCull, useRemoveFromHerd, useMoveToEwes, useMoveToRams, useUpdateAnimal } from "@/hooks/use-animals";
@@ -33,6 +34,7 @@ function getAgeDays(birthDate: string | null): number {
 }
 
 export default function Lambs() {
+  const isFree = useFreePlan();
   const LAMB_MAX_AGE_DAYS = 365;
   const EXPORT_LAMB_MAX_AGE_DAYS = 240;
   const [search, setSearch] = useState("");
@@ -347,7 +349,7 @@ export default function Lambs() {
               </Select>
             )}
             
-            <Button
+            {!isFree && <Button
               variant="outline"
               size="sm"
               className="text-white border-white/70 hover:border-white [&_svg]:text-primary"
@@ -357,7 +359,7 @@ export default function Lambs() {
             >
               <Download className="w-4 h-4 mr-2" />
               Export PDF
-            </Button>
+            </Button>}
           </div>
         </div>
 

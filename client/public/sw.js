@@ -5,15 +5,15 @@ const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/favicon.png',
-  '/icons/icon-72x72.png',
-  '/icons/icon-96x96.png',
-  '/icons/icon-128x128.png',
-  '/icons/icon-144x144.png',
-  '/icons/icon-152x152.png',
-  '/icons/icon-192x192.png',
-  '/icons/icon-384x384.png',
-  '/icons/icon-512x512.png'
+  '/favicon.png?v=shield',
+  '/icons/icon-72x72.png?v=shield',
+  '/icons/icon-96x96.png?v=shield',
+  '/icons/icon-128x128.png?v=shield',
+  '/icons/icon-144x144.png?v=shield',
+  '/icons/icon-152x152.png?v=shield',
+  '/icons/icon-192x192.png?v=shield',
+  '/icons/icon-384x384.png?v=shield',
+  '/icons/icon-512x512.png?v=shield'
 ];
 
 self.addEventListener('install', (event) => {
@@ -63,6 +63,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // PDF downloads and direct PDF navigation must never fall back to the SPA.
+  if (url.pathname === '/guide/BREEDLOG-manual.pdf' || url.pathname === '/guide/BREEDLOG-tour.pdf') {
+    event.respondWith(serveGuide(request));
+    return;
+  }
+
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigationRequest(request));
     return;
@@ -80,6 +86,18 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(staleWhileRevalidate(request));
 });
+
+async function serveGuide(request) {
+  const cache = await caches.open(STATIC_CACHE);
+  try {
+    const response = await fetch(request);
+    if (response.ok && response.headers.get('content-type')?.includes('application/pdf')) {
+      if (response.status === 200) await cache.put(request, response.clone()).catch(() => {});
+      return response;
+    }
+  } catch { /* The installed app can serve the last complete copy. */ }
+  return (await cache.match(request)) || new Response('Connect to download this guide.', { status: 503 });
+}
 
 async function cacheFirstStrategy(request) {
   const cachedResponse = await caches.match(request);

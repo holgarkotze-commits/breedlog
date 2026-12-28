@@ -1,3 +1,4 @@
+import { useFreePlan } from "@/lib/plan-context";
 import { authorizeExport } from "@/lib/export-access";
 import { Layout } from "@/components/Layout";
 import { useMatingGroups, useUpdateMatingGroup, useDeleteMatingGroup } from "@/hooks/use-mating-groups";
@@ -38,6 +39,7 @@ import {
 } from "@/lib/export-template";
 
 export default function MatingGroupDetail() {
+  const isFree = useFreePlan();
   const [, params] = useRoute("/breeding/groups/:id");
   const groupId = params?.id ? parseInt(params.id) : null;
   const [, navigate] = useLocation();
@@ -248,7 +250,7 @@ export default function MatingGroupDetail() {
             </div>
             
             <div className="flex flex-wrap gap-2">
-              <DropdownMenu>
+              {!isFree && <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" data-testid="button-export-group">
                     <Download className="w-4 h-4 mr-1" /> Export
@@ -262,7 +264,7 @@ export default function MatingGroupDetail() {
                     Export as CSV
                   </DropdownMenuItem>
                 </DropdownMenuContent>
-              </DropdownMenu>
+              </DropdownMenu>}
               
               <Button 
                 variant="outline" 

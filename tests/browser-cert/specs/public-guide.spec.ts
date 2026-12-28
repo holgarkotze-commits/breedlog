@@ -1,0 +1,91 @@
+import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+test("public dialogs preserve the page, campaign and unsent registration", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/?topic=growth&utm_source=field");
+  const dialog = page.getByRole("dialog");
+  for (const name of ["Terms", "Privacy", "Support"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(":focus")).toHaveCount(1);
+    await expect(page).toHaveURL(/topic=growth&utm_source=field/);
+    if (name === "Support") {
+      const mail = dialog.getByRole("link", { name: "Contact support" });
+      await expect(mail).toHaveAttribute("target", "_blank");
+      await expect(mail).toHaveAttribute("href", /^mailto:support@stitchworx\.net\?subject=BREEDLOG%20support&body=.+/);
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  }
+  await page.getByRole("button", {name:"How it works"}).click();
+  await dialog.getByRole("link", { name: "Start my free flock book" }).click();
+  await expect(page.locator('[role="dialog"]')).toHaveCount(1);
+  await expect(dialog.getByTestId("form-register")).toBeVisible();
+  await page.locator("#account-email").fill("guide@example.test");
+  await dialog.getByRole("button", { name: "Privacy Policy" }).click();
+  const privacy = page.getByRole("dialog", {name:"Privacy Policy"});
+  await expect(privacy).toBeVisible();
+  await expect(privacy.getByRole("button", {name:"Close"})).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", {name:"Privacy Policy"})).toHaveCount(0);
+  await expect(dialog.getByTestId("form-register")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Privacy Policy" })).toBeFocused();
+  await expect(page.locator("#account-email")).toHaveValue("guide@example.test");
+  await expect(page.locator("#accepted-terms")).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/topic=growth&utm_source=field/);
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("link", {name:"Sign in"}).click();
+  await expect(dialog.getByTestId("form-login")).toBeVisible();
+  await dialog.getByText("Forgot password?").click();
+  await expect(dialog.getByTestId("form-recovery-request")).toBeVisible();
+});
+
+test("slideshow cycles through real campaign assets, supports pause and respects reduced motion", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("h1")).toContainText("Even offline.");
+  await expect(page.locator(".flock-photo[aria-hidden=false]")).toHaveAttribute("style", /lambing.webp/, { timeout: 12000 });
+  await page.getByLabel("Pause slideshow").click();
+  for (const name of ["Health", "Growth", "Lambing"]) {
+    await page.getByRole("button", {name, exact:true}).click();
+    await expect(page.locator(".flock-photo[aria-hidden=false]")).toHaveAttribute("style", new RegExp(name.toLowerCase() + ".webp"));
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByLabel("Play slideshow")).toBeVisible();
+});
+
+test("all tour screens load and both PDFs download, including an offline installed manual", async ({page}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "About BREEDLOG" }).click();
+  const dialog = page.getByRole("dialog");
+  const choose = dialog.getByLabel("Choose slide");
+  await expect(choose.locator("option")).toHaveCount(34);
+  await page.keyboard.press("ArrowRight");
+  await expect(choose).toHaveValue("1");
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({width, height: 820});
+    for (let i=0;i<34;i++) {
+      await choose.selectOption(String(i));
+      await dialog.locator("img").evaluate((img: HTMLImageElement) => img.decode());
+      expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    }
+  }
+  await dialog.getByLabel("Restart tour").click();
+  await expect(choose).toHaveValue("0");
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), {timeout:15000}).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+  await expect.poll(() => page.evaluate(async () => (await caches.match("/guide/BREEDLOG-manual.pdf"))?.headers.get("content-type")), {timeout:15000}).toContain("application/pdf");
+  for (const key of ["tour","manual"]) {
+    if (key === "manual") await page.context().setOffline(true);
+    const file = "BREEDLOG-" + key + ".pdf";
+    const download = page.waitForEvent("download", {timeout:10000});
+    await dialog.locator('a[href="/guide/' + file + '"]').click();
+    const saved = await download;
+    expect(saved.suggestedFilename()).toBe(file);
+    const pdf = await readFile(await saved.path());
+    expect(pdf.subarray(0,5).toString()).toBe("%PDF-");
+    expect(pdf.equals(await readFile("client/public/guide/" + file))).toBe(true);
+  }
+});

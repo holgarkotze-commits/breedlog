@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowRight } from "lucide-react";
+import { LegalDialog, SupportDialog, TourDialog } from "./FlockDialogs";
+import { ArrowRight, Pause, Play } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FlockLogo } from "./ui/logo";
 
@@ -24,19 +25,34 @@ const topics = [
 
 function StartFree({ compact = false }: { compact?: boolean }) {
   return (
-    <Link className="flock-start" href="/auth/register">
+    <Link className="flock-start" href="/auth/register" state={{ landing: window.location.search }}>
       {compact ? "Start free" : "Start my free flock book"} <ArrowRight aria-hidden="true" />
     </Link>
   );
 }
 
-export function FlockLanding() {
+export function FlockLanding({ covered = false }: { covered?: boolean }) {
   const [selected, setSelected] = useState(() => {
     const topic = new URLSearchParams(window.location.search).get("topic");
     return topics.find(t => t.id === topic);
   });
 
+  const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [hover, setHover] = useState(false);
+  const touch = useRef<number | null>(null);
+  const index = selected ? topics.indexOf(selected) + 1 : 0;
+
+  useEffect(() => {
+    if (paused || hover || covered) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden || document.querySelector('[role="dialog"]')) return;
+      setSelected(previous => previous ? topics[topics.indexOf(previous) + 1] : topics[0]);
+    }, 7500);
+    return () => window.clearInterval(timer);
+  }, [paused, hover, covered]);
+
   function chooseTopic(topic?: typeof topics[number]) {
+    setPaused(true);
     const url = new URL(window.location.href);
     if (topic) url.searchParams.set("topic", topic.id);
     else url.searchParams.delete("topic");
@@ -50,7 +66,8 @@ export function FlockLanding() {
         <header className="flock-header">
           <button type="button" aria-label="BREEDLOG home" onClick={() => chooseTopic()}><FlockLogo /></button>
           <nav aria-label="Get started">
-            <Dialog>
+            <TourDialog />
+            <Dialog key={covered ? "covered" : "landing"}>
               <DialogTrigger className="flock-guide">How it works</DialogTrigger>
               <DialogContent className="flock-dialog">
                 <DialogTitle>Your first day with BREEDLOG</DialogTitle>
@@ -64,23 +81,49 @@ export function FlockLanding() {
                 <StartFree />
               </DialogContent>
             </Dialog>
-            <Link href="/auth/login">Sign in</Link>
+            <Link href="/auth/login" state={{ landing: window.location.search }}>Sign in</Link>
             <StartFree compact />
           </nav>
         </header>
         <main>
-          <section className="flock-hero" aria-labelledby="flock-heading">
+          <section className="flock-hero" aria-labelledby="flock-heading"
+            aria-roledescription="carousel"
+            onFocus={e => { if (e.target.matches(":focus-visible") && !e.target.closest(".flock-controls")) setPaused(true); }}
+            onTouchStart={e => { touch.current = e.touches[0].clientX; }}
+            onTouchEnd={e => {
+              if (touch.current === null) return;
+              const change = touch.current - e.changedTouches[0].clientX;
+              touch.current = null;
+              if (Math.abs(change) > 60) {
+                const slides = [undefined, ...topics];
+                const next = (index + (change > 0 ? 1 : -1) + slides.length) % slides.length;
+                chooseTopic(slides[next]);
+              }
+            }}>
             <div className="flock-copy">
-              <div aria-live="polite" aria-atomic="true">
+              <div aria-live={paused ? "polite" : "off"} aria-atomic="true">
                 <h1 id="flock-heading">{selected?.line ?? "Know your flock."}<br /><span>{selected?.accent ?? "Even offline."}</span></h1>
                 <p>{selected?.text ?? "Record lambing, weights and treatments right in the field. Your records sync when you’re back online."}</p>
               </div>
               <StartFree />
               <small>30 active animals <span>·</span> No card required</small>
             </div>
-            <figure className="flock-preview">
-              <div role="img" className="flock-phones" aria-label="BREEDLOG product illustration with a sample flock dashboard, growth analysis and animal report" />
-              <figcaption>Product preview · Reports and AI aren’t included in Free</figcaption>
+            <figure className="flock-preview" onPointerEnter={e => { if (e.pointerType === "mouse") setHover(true); }} onPointerLeave={() => setHover(false)}>
+              <div className="flock-slides">
+                <div role="img" className="flock-phones" aria-hidden={!!selected} aria-label="Illustration of the BREEDLOG dashboard, growth analysis and report" />
+                {topics.map(t => <div key={t.id} role="img" className="flock-photo" aria-label={t.title + " in the field"}
+                  aria-hidden={selected !== t} style={{ backgroundImage: `url(/brand/${t.id}.webp)` }} />)}
+              </div>
+              <figcaption>
+                <div className="flock-controls" role="group" aria-label="Choose a design">
+                  {[undefined, ...topics].map((t,i) => <button key={i} aria-label={t?.title ?? "Overview"} aria-pressed={index === i}
+                    onClick={() => chooseTopic(t)} onFocus={() => setPaused(true)}><span /></button>)}
+                  <button aria-label={paused ? "Play slideshow" : "Pause slideshow"} onClick={() => { setHover(false); setPaused(!paused); }}>
+                    {paused ? <Play size={16} /> : <Pause size={16} />}
+                  </button>
+                </div>
+                {selected ? selected.summary : "Product preview · Reports and AI aren’t included in Free"}
+              </figcaption>
             </figure>
           </section>
           <div className="flock-topics" role="group" aria-label="Explore flock records">
@@ -100,9 +143,9 @@ export function FlockLanding() {
         </main>
         <footer>
           <strong>STITCH WORX</strong>
-          <Link href="/legal/terms">Terms</Link>
-          <Link href="/legal/privacy">Privacy</Link>
-          <a href="mailto:support@stitchworx.net">Support</a>
+          <LegalDialog kind="terms" label="Terms" />
+          <LegalDialog kind="privacy" label="Privacy" />
+          <SupportDialog />
         </footer>
       </div>
     </div>

@@ -84,7 +84,7 @@ export function PWAInstallPrompt() {
               <ul className="space-y-2 text-sm">
                 <li className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-primary" />
-                  Works 100% offline
+                  Record changes offline after setup
                 </li>
                 <li className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-primary" />
@@ -98,6 +98,7 @@ export function PWAInstallPrompt() {
             </div>
           )}
           
+          <p className="text-sm">Your user manual is included in Help &amp; Info. <a className="underline" href="/guide/BREEDLOG-manual.pdf" download>Save a PDF copy</a></p>
           <div className="flex gap-2">
             {!isIOS && (
               <Button 

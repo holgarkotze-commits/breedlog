@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowLeft, Check, Clipboard, KeyRound, ShieldCheck } from "lucide-react";
 import { accountRequest, type AccountResult } from "@/lib/account-session";
+import { LegalDialog } from "./FlockDialogs";
+import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { FlockLogo } from "./ui/logo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -39,9 +41,10 @@ const fieldClass = "h-11 rounded-xl bg-background";
 export interface AccountAccessProps {
   onAuthenticated: (result: AccountResult) => Promise<void>;
   onLegacy: () => void;
+  fromLanding?: boolean;
 }
 
-export default function AccountAccess({ onAuthenticated, onLegacy }: AccountAccessProps) {
+export default function AccountAccess({ onAuthenticated, onLegacy, fromLanding }: AccountAccessProps) {
   const [location, navigate] = useLocation();
   const mode = modeFromPath(location);
   const [email, setEmail] = useState("");
@@ -62,7 +65,7 @@ export default function AccountAccess({ onAuthenticated, onLegacy }: AccountAcce
     setNotice(null);
     setPendingDeviceReplacement(false);
     setRecoveryComplete(false);
-    navigate(`/auth/${next === "login" ? "login" : next}`);
+    navigate(`/auth/${next}`, fromLanding ? { state: window.history.state, replace: true } : undefined);
   };
 
   const completeAuthentication = async (result: AccountResult) => {
@@ -231,7 +234,7 @@ export default function AccountAccess({ onAuthenticated, onLegacy }: AccountAcce
     );
   }
 
-  return (
+  const form = (
     <main className="flock-account min-h-[100dvh] px-4 py-6 sm:flex sm:items-center sm:justify-center sm:py-10">
       <div className="relative z-10 mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border border-card-border bg-card/90 shadow-xl backdrop-blur-sm md:grid-cols-[0.88fr_1.12fr]">
         <aside className="flex flex-col justify-between p-6 sm:p-9 md:min-h-[600px]">
@@ -279,10 +282,10 @@ export default function AccountAccess({ onAuthenticated, onLegacy }: AccountAcce
                     <p className="mt-1 text-xs text-muted-foreground">No card and no charge. Paid plans and AI features are coming soon.</p>
                   </div>
                   <div className="flex items-start gap-3">
-                    <Checkbox id="accepted-terms" checked={acceptedTerms} onCheckedChange={(checked) => setAcceptedTerms(checked === true)} data-testid="checkbox-accepted-terms" />
-                    <Label htmlFor="accepted-terms" className="cursor-pointer text-sm leading-5 text-muted-foreground">
-                      I agree to the <Link href="/legal/terms" className="font-semibold text-foreground underline underline-offset-2">Terms of Service</Link> and <Link href="/legal/privacy" className="font-semibold text-foreground underline underline-offset-2">Privacy Policy</Link>.
-                    </Label>
+                    <Checkbox id="accepted-terms" aria-labelledby="legal-consent" checked={acceptedTerms} onCheckedChange={(checked) => setAcceptedTerms(checked === true)} data-testid="checkbox-accepted-terms" />
+                    <div id="legal-consent" className="legal-consent text-sm leading-5 text-muted-foreground">
+                      <Label htmlFor="accepted-terms">I agree to the</Label> <LegalDialog kind="terms" label="Terms of Service" /> and <LegalDialog kind="privacy" label="Privacy Policy" />.
+                    </div>
                   </div>
                 </>
               )}
@@ -350,4 +353,14 @@ export default function AccountAccess({ onAuthenticated, onLegacy }: AccountAcce
       </div>
     </main>
   );
+  if (!fromLanding || recoveryComplete) return form;
+  return <Dialog open onOpenChange={open => {
+    const query = window.history.state?.landing;
+    if (!open && !busy) navigate(query?.startsWith("?") ? "/" + query : "/", { replace: true });
+  }}>
+    <DialogContent aria-describedby={undefined} className="flock-auth-modal" onInteractOutside={e => e.preventDefault()}>
+      <DialogTitle className="sr-only">{title}</DialogTitle>
+      {form}
+    </DialogContent>
+  </Dialog>;
 }
