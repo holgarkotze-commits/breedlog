@@ -11,6 +11,19 @@ if (process.env.NODE_ENV !== "test" || process.env.USE_IN_MEMORY_STORAGE !== "1"
 const app = express();
 app.use(express.json({ limit: "20mb" }));
 const server = createServer(app);
+// A second route stack exercises the real payment ledger with a signed,
+// in-process fixture. Other browser suites still use disabled checkout.
+const { sharedShop } = await import("../tests/helpers/paytoday-shared");
+const { storage } = await import("../server/storage");
+const paymentApp = express();
+const shop = sharedShop(storage.paymentTransaction, storage.paymentTransaction, true);
+await registerRoutes(server, paymentApp, shop.service);
+app.use((req, res, next) => {
+  if (req.path.startsWith("/api/") && req.get("x-browser-payment-fixture") === "annual") {
+    return paymentApp(req, res);
+  }
+  next();
+});
 await registerRoutes(server, app);
 await setupVite(server, app);
 server.listen(5000, "127.0.0.1");

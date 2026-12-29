@@ -51,7 +51,9 @@ import {
 } from "@/lib/export-template";
 
 type EntitlementResponse = {
+  workspaceUserId: string;
   entitlement: {
+    paidUntil?: string;
     planId: "free" | "premium";
     status: "active" | "grace_period" | "cancelled" | "payment_failed" | "refunded" | "expired";
     graceUntil?: string;
@@ -107,7 +109,7 @@ export default function Settings() {
   const { theme, setTheme } = useTheme();
 
   // Data & Sync controls
-  const { syncState, performFullSync, reloadLocalData, isSyncing, purgeFailedSyncs } = useNetworkStatus();
+  const { isOnline, syncState, performFullSync, reloadLocalData, isSyncing, purgeFailedSyncs } = useNetworkStatus();
   const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [isReloadingView, setIsReloadingView] = useState(false);
   const [isPurgingSyncs, setIsPurgingSyncs] = useState(false);
@@ -946,11 +948,15 @@ export default function Settings() {
           <CardHeader><CardTitle>Farmer account</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm break-all">{account.email}</p>
-            {isTrial && <p className="text-sm">Free trial: Up to 30 active animals plus inactive history, 1 active device, and Premium-only printing and exports. No card or charge. Paid plans and AI are coming soon.</p>}
+            {isTrial && isFree && <p className="text-sm">Free includes 30 active animals and one device. Sold and culled animals stay in your history.</p>}
             <p className="text-xs text-muted-foreground">Keep your saved recovery code private. Made by STITCH WORX.</p>
             <Button variant="outline" onClick={() => void performLogout()} data-testid="button-account-signout">Sign out</Button>
           </CardContent>
         </Card>}
+
+        {user && <PlanPricing key={user.id} workspace={user.id} email={account?.email}
+          online={isOnline} web={runtimePlatform === "pwa"}
+          entitlement={entitlementData?.workspaceUserId === user.id ? entitlementData.entitlement : undefined} />}
 
         <Card className="rugged-card">
           <CardHeader className="cursor-pointer" onClick={() => setProfileOpen((v) => !v)}>
@@ -1412,11 +1418,10 @@ export default function Settings() {
              </div>
 
              <div className="p-4 bg-secondary rounded border border-border space-y-4" data-testid="card-plan-entitlements">
-                <PlanPricing />
                 <div>
                   <h4 className="font-bold text-sm uppercase mb-2">Plan & Entitlements</h4>
                   <p className="text-xs text-muted-foreground">
-                    Server-authoritative plan status, quota rules, and downgrade visibility are shown here. Backend enforcement remains the source of truth.
+                    Your current limits and the records you can see on this plan.
                   </p>
                 </div>
 
@@ -1437,7 +1442,7 @@ export default function Settings() {
                       <div className="rounded border border-border bg-background/70 p-3">
                         <p><strong>Active animals:</strong> {currentPlan.limits.activeAnimals === "unlimited" ? "Unlimited" : currentPlan.limits.activeAnimals}</p>
                         <p><strong>Registered devices:</strong> {currentPlan.limits.activeDevices}</p>
-                        <p><strong>AI:</strong> {isTrial ? "Coming soon — not enabled for trials" : currentPlan.limits.aiActionsPerMonth === "fair_use" ? "Fair use" : `${currentPlan.limits.aiActionsPerMonth} actions/month`}</p>
+                        <p><strong>AI:</strong> {isTrial ? "Currently unavailable" : currentPlan.limits.aiActionsPerMonth === "fair_use" ? "Fair use" : `${currentPlan.limits.aiActionsPerMonth} actions/month`}</p>
                       </div>
                       <div className="rounded border border-border bg-background/70 p-3">
                         <p><strong>Individual PDFs/month:</strong> {currentPlan.limits.individualPdfExportsPerMonth}</p>

@@ -253,8 +253,16 @@ export async function registerRoutes(
     const pricing = localizedPricing(typeof req.query.billingCountry === "string" ? req.query.billingCountry : req.get("cf-ipcountry"),
       typeof req.query.locale === "string" ? req.query.locale : req.get("accept-language")?.split(",")[0],
       typeof req.query.currency === "string" ? req.query.currency : undefined);
+    res.setHeader("Cache-Control", "private, no-store");
+    let pendingOrder: string | undefined;
+    try {
+      pendingOrder = await payments?.pending(getUserId(req));
+    } catch {
+      return res.status(503).json({ code: "PAYMENTS_UNAVAILABLE", message: "Payment status is unavailable." });
+    }
     res.json({
       provider: payments ? "paytoday" : "test-provider",
+      ...(payments && { pendingOrder: pendingOrder ?? null, annualNadAvailable: payments.checkoutEnabled }),
       pricingVersion: BREEDLOG_PRICING_VERSION,
       pricing: { ...pricing, checkoutEnabled: !!payments?.checkoutEnabled && pricing.currency === "NAD" },
       products: pricing.priceApproved ? Object.values(BILLING_CATALOG)

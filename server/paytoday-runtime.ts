@@ -1,14 +1,14 @@
 import { AnnualPayToday, runtimeAnnualConfig } from "./paytoday-annual";
 import { PayTodayAdapter, installedPayTodayContract } from "./paytoday-adapter";
+import { responseVerification } from "./paytoday-verification";
 import type { ResponseVerification } from "./paytoday-shared";
 import { PaymentRejected, PaymentUnavailable, type PaymentTransact } from "./paytoday-types";
 
-// The verifier is reviewed server code, never an environment switch, browser
-// token or merchant secret. Until it is installed the default stays unavailable.
+// Without an explicit trusted public-key profile, checkout stays unavailable.
 export function runtimePayments(
   transact: PaymentTransact,
   env: NodeJS.ProcessEnv = process.env,
-  verification?: ResponseVerification,
+  verification: ResponseVerification | undefined = responseVerification(env),
   network: typeof fetch = fetch,
   now: () => Date = () => new Date(),
 ) {
@@ -46,6 +46,8 @@ export function runtimePayments(
   }
   return {
     checkoutEnabled,
+    // Recover a browser session without putting payment data in local storage.
+    pending: (workspace: string) => transact(workspace, tx => tx.unresolvedOrderId()),
     async create(...args: Parameters<AnnualPayToday["create"]>) {
       if (!checkoutEnabled) throw new PaymentUnavailable();
       if (args[2]?.productCode !== "premium_annual" || args[2].currency !== "NAD") throw new PaymentRejected();

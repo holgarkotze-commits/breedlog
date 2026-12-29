@@ -31,6 +31,9 @@ export async function createAnnualCheckout(service: Service | undefined, workspa
 
 export function registerPayTodayReturns(app: Express, auth: RequestHandler, service?: Service) {
   const handle: RequestHandler = async (req, res) => {
+    const browser = service && req.method === "GET" && req.get("Accept")?.includes("text/html");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
     try {
       const active = requireAnnualService(service);
       const workspace = getUserId(req);
@@ -38,10 +41,11 @@ export function registerPayTodayReturns(app: Express, auth: RequestHandler, serv
       const id = orderSchema.parse(req.method === "GET" ? req.query.order : req.body?.order);
       // Ignore ALL browser status/amount/token hints. Only the stored intent is
       // looked up server-side. Responses never contain tokens, claims or PII.
-      res.setHeader("Cache-Control", "no-store");
-      res.setHeader("Referrer-Policy", "no-referrer");
-      res.json(await active.reconcile(workspace, id));
+      const result = await active.reconcile(workspace, id);
+      if (browser) return res.redirect(303, "/settings#premium");
+      res.json(result);
     } catch (err) {
+      if (browser) return res.redirect(303, "/settings#premium");
       const status = err instanceof PaymentUnavailable ? 503 : 409;
       res.status(status).json({ code: status === 503 ? "PAYMENTS_UNAVAILABLE" : "PAYMENT_NOT_VERIFIED",
         message: status === 503 ? new PaymentUnavailable().message : new PaymentRejected().message });
@@ -60,6 +64,15 @@ export function registerPayTodayReturns(app: Express, auth: RequestHandler, serv
       }
     });
   }
-  app.get("/api/billing/paytoday/return", auth, handle);
+  // Hosted checkout returns a top-level navigation. Never echo browser
+  // parameters or display a JSON receipt. Settings gets status from the ledger.
+  app.get("/api/billing/paytoday/return", (req, res, next) => {
+    if (service && req.get("Accept")?.includes("text/html") && !getUserId(req)) {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      return res.redirect(303, "/settings#premium");
+    }
+    next();
+  }, auth, handle);
   app.post("/api/billing/paytoday/reconcile", auth, handle);
 }

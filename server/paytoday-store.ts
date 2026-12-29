@@ -13,7 +13,14 @@ export function sqlPaymentTransact(pool: pg.Pool): PaymentTransact {
       await c.query("SET LOCAL lock_timeout='5s'");
       await c.query("SET LOCAL statement_timeout='10s'");
       await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["breedlog:annual:" + workspace]);
+      const unresolvedOrderId = async () => {
+        const r = await c.query(`SELECT id FROM breedlog_payment_orders WHERE workspace=$1
+          AND COALESCE(state->>'status','') NOT IN ('paid','revoked')
+          AND (state->>'checkoutResolved') IS DISTINCT FROM 'true' LIMIT 1`, [workspace]);
+        return r.rows[0]?.id as string | undefined;
+      };
       const result = await run({
+        unresolvedOrderId,
         async hasPaymentOrder() {
           // Ordinary simulator-only databases need not have the prepared
           // PayToday migration. No table means no protected order can exist.
@@ -39,10 +46,7 @@ export function sqlPaymentTransact(pool: pg.Pool): PaymentTransact {
           if (order.workspace !== workspace) throw new PaymentRejected();
           // Same workspace advisory lock as all state transitions; reserve BEFORE
           // any provider request. Unknown outcomes do not time out.
-          const unresolved = await c.query(`SELECT id FROM breedlog_payment_orders WHERE workspace=$1
-            AND COALESCE(state->>'status','') NOT IN ('paid','revoked')
-            AND (state->>'checkoutResolved') IS DISTINCT FROM 'true' LIMIT 1`, [workspace]);
-          if (unresolved.rowCount) throw new PaymentRejected();
+          if (await unresolvedOrderId()) throw new PaymentRejected();
           const { state, ...snapshot } = order;
           await c.query("INSERT INTO breedlog_payment_orders (id,workspace,snapshot,state) VALUES ($1,$2,$3,$4)",
             [order.id, workspace, JSON.stringify(snapshot), JSON.stringify(state)]);
@@ -84,7 +88,11 @@ export function memoryPaymentTransact(settings: Map<string, string>): PaymentTra
     const stagedTransactions = structuredClone(transactions);
     const writes = new Map<string, string>();
     try {
+      const unresolvedOrderId = async () => [...staged.values()].find(existing =>
+        existing.workspace === workspace && !["paid", "revoked"].includes(existing.state.status) &&
+        existing.state.checkoutResolved !== true)?.id;
       const result = await run({
+        unresolvedOrderId,
         async hasPaymentOrder() { return [...staged.values()].some(order => order.workspace === workspace); },
         async bindProviderTransaction(hash, binding) {
           if (binding.workspace !== workspace) throw new PaymentRejected();
@@ -101,9 +109,7 @@ export function memoryPaymentTransact(settings: Map<string, string>): PaymentTra
           if (o.providerInvoice && [...staged.values()].some(existing => existing.providerInvoice === o.providerInvoice)) {
             throw new PaymentRejected();
           }
-          if (o.workspace !== workspace || staged.has(o.id) || [...staged.values()].some(existing =>
-            existing.workspace === workspace && !["paid", "revoked"].includes(existing.state.status) &&
-            existing.state.checkoutResolved !== true)) throw new PaymentRejected();
+          if (o.workspace !== workspace || staged.has(o.id) || await unresolvedOrderId()) throw new PaymentRejected();
           staged.set(o.id, structuredClone(o));
         },
         async updateOrderState(id, state) {

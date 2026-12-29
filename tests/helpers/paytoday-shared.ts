@@ -1,8 +1,22 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { SignJWT } from "jose";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { runtimePayments } from "../../server/paytoday-runtime";
 import { PaymentRejected, PaymentUnavailable, type PaymentTransact } from "../../server/paytoday-types";
-import { fixtureContract, sign } from "./paytoday-fixture";
+// Ephemeral, strictly local credentials. Exercise the same verification path
+// as production, including in the SQL and browser suites.
+const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
+export const fixtureProfile = {
+  issuer: "https://issuer.invalid", audience: "synthetic-breedlog",
+  version: "test-rsa-v1", algorithm: "RS256", evidenceRef: "SYNTHETIC-ONLY",
+  publicKey: pair.publicKey.export({ format: "pem", type: "spki" }).toString(),
+  merchantPath: ["fixtureMerchant"], currencyPath: ["fixtureCurrency"],
+};
+export function signedResponse(claims: Record<string, any>, headers = {}) {
+  return new SignJWT({ iss: fixtureProfile.issuer, aud: fixtureProfile.audience,
+    exp: Math.floor(Date.now() / 1000) + 120, ...claims })
+    .setProtectedHeader({ alg: "RS256", ...headers }).sign(pair.privateKey);
+}
 
 // No network, keys, JWT mapping, hosted URL or hours from a real shop.
 export const sharedSettings = {
@@ -21,10 +35,11 @@ const cutover = {
 export const buyer = { firstName: "Local", lastName: "Test", email: "farmer@example.invalid", phone: "000" };
 export const selection = { productCode: "premium_annual", currency: "NAD" };
 
-export function sharedShop(tx: PaymentTransact, restart = tx) {
+export function sharedShop(tx: PaymentTransact, restart = tx, pendingFirst = false) {
   const now = new Date("2030-01-02T00:00:00Z");
   const creates: any[] = [], lookups: string[] = [];
   const intents = new Map<string, any>();
+  const firstLookup = new Set<string>();
   let forge = false;
   const network: typeof fetch = async (url, init) => {
     assert.equal(init!.redirect, "error");
@@ -58,11 +73,19 @@ export function sharedShop(tx: PaymentTransact, restart = tx) {
       lookups.push(bearer!);
       assert.equal(bearer, "Bearer auth-" + creates[[...intents.keys()].indexOf(token)].handle);
       if (forge) return Response.json({ token: "tampered.reply" });
+      if (pendingFirst && !firstLookup.has(token)) {
+        firstLookup.add(token);
+        claims = structuredClone(claims);
+        claims.data.intent.transaction_status = "pending";
+        delete claims.data.intent.transaction_data;
+      }
     }
-    return Response.json({ token: sign(claims) });
+    return Response.json({ token: await signedResponse(claims) });
   };
   function connect(settings = {}, transact = tx) {
-    const service = runtimePayments(transact, { ...sharedSettings, ...settings }, fixtureContract, network, () => now);
+    const service = runtimePayments(transact, {
+      ...sharedSettings, BREEDLOG_PAYTODAY_VERIFICATION: JSON.stringify(fixtureProfile), ...settings,
+    }, undefined, network, () => now);
     assert.ok(service);
     return service;
   }
@@ -125,6 +148,8 @@ export async function sharedAccountChecks(
     const f = sharedShop(tx, restart), w = randomUUID(), other = randomUUID();
     const a = await f.service.create(w, buyer, selection);
     const after = f.switchShop();
+    assert.equal(await after.pending(w), a.orderId);
+    assert.equal(await after.pending(other), undefined);
     await assert.rejects(after.create(w, buyer, selection), PaymentRejected);
     await assert.rejects(after.reconcile(other, a.orderId), PaymentRejected);
     await assert.rejects(f.connect({ PAYTODAY_HANDLE: "fixture-dedicated", PAYTODAY_KEY: "fixture-new-secret" })
@@ -137,6 +162,7 @@ export async function sharedAccountChecks(
     const result = await Promise.all([after.reconcile(w, a.orderId), paused.reconcile(w, a.orderId)]);
     assert.deepEqual(result.map(r => r.status), ["paid", "paid"]);
     assert.deepEqual(f.lookups, ["Bearer auth-fixture-shared", "Bearer auth-fixture-shared"]);
+    assert.equal(await after.pending(w), undefined);
     const first = await snapshot(w, a.orderId);
     assert.equal(JSON.parse(first.access!).paidUntil, "2031-01-02T00:00:00.000Z");
     const [oldIntent, newIntent] = [...f.intents.values()].map(p => p.data.intent);

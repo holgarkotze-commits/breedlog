@@ -126,13 +126,25 @@ test("public signup can only purchase the listed annual NAD offer with an instal
     const result = await opened.json();
     assert.deepEqual(Object.keys(result).sort(), ["checkoutUrl", "orderId", "status"]);
     assert.equal(shop.creates.length, 1);
+    const catalog = await request("/api/billing/catalog?currency=NAD");
+    assert.match(catalog.headers.get("cache-control")!, /no-store/);
+    assert.equal((await catalog.json()).pendingOrder, result.orderId);
     const payment = [...shop.intents.values()][0].data.intent;
     payment.transaction_status = "pending";
-    const callback = await request("/api/billing/paytoday/return?order=" + result.orderId + "&status=success");
+    const callbackPath = "/api/billing/paytoday/return?order=" + result.orderId + "&status=success&token=forged";
+    for (const session of ["", cookie]) {
+      const browser = await fetch(base + callbackPath, { headers: { Cookie: session, Accept: "text/html" }, redirect: "manual" });
+      assert.equal(browser.status, 303);
+      assert.equal(browser.headers.get("location"), "/settings#premium");
+      assert.equal(browser.headers.get("referrer-policy"), "no-referrer");
+    }
+    assert.equal(shop.lookups.length, 1, "anonymous browser must not call the gateway");
+    const callback = await request(callbackPath);
     assert.equal((await callback.json()).status, "pending");
     payment.transaction_status = "success";
     const paid = await request("/api/billing/paytoday/reconcile", { order: result.orderId, token: "forged" });
     assert.equal((await paid.json()).status, "paid");
+    assert.equal((await (await request("/api/billing/catalog?currency=NAD")).json()).pendingOrder, null);
     const subscription = await (await request("/api/billing/subscription")).json();
     assert.equal(subscription.entitlement.planId, "premium");
     assert.equal(subscription.subscription.paymentOrderId, result.orderId);

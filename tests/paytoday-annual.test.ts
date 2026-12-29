@@ -7,7 +7,10 @@ import { installedPayTodayContract, PayTodayAdapter } from "../server/paytoday-a
 import { applyBillingEvent, getEntitlementState, getBillingSubscriptionState, cancelBillingSubscription,
   createCheckoutSession, completeTestCheckoutSession } from "../server/commercial";
 import { BREEDLOG_PLANS } from "../shared/commercial";
-import { sharedAccountChecks, sharedSettings } from "./helpers/paytoday-shared";
+import { responseVerification } from "../server/paytoday-verification";
+import { PaymentRejected } from "../server/paytoday-types";
+import { PAYTODAY_HOSTS } from "../server/paytoday-adapter";
+import { sharedAccountChecks, sharedSettings, fixtureProfile, signedResponse } from "./helpers/paytoday-shared";
 import { runtimePayments } from "../server/paytoday-runtime";
 import { verifyBillingEventReplay } from "./helpers/billing-event-replay";
 
@@ -64,6 +67,31 @@ test("shared shop needs a verifier, explicit settings, a payment host and persis
     { BREEDLOG_PAYTODAY_ENABLED: "0" }, { PAYTODAY_PREVIOUS_HANDLE: "unpaired" },
     { PAYTODAY_PAYMENT_ORIGIN: "" }]) {
     assert.equal(runtimePayments(tx, { ...sharedSettings, ...patch }, fixtureContract, network), undefined);
+  }
+});
+
+test("response trust profile requires a pinned public key and verified claims", async () => {
+  const profile = (patch = {}) => responseVerification({ NODE_ENV: "production",
+    BREEDLOG_PAYTODAY_VERIFICATION: JSON.stringify({ ...fixtureProfile, ...patch }) });
+  for (const patch of [{ algorithm: "none" }, { algorithm: "HS256" }, { algorithm: "ES256" },
+    { publicKey: sharedSettings.PAYTODAY_KEY }, { evidenceRef: "" }, { issuer: "" }, { audience: "" },
+    { merchantPath: ["__proto__"] }, { currencyPath: ["constructor"] }, { currencyPath: ["fixtureMerchant"] }]) {
+    assert.equal(profile(patch), undefined);
+  }
+  const verifier = profile()!;
+  const payload = { data: { intent: {} }, fixtureMerchant: "local", fixtureCurrency: "NAD" };
+  const valid = await signedResponse(payload);
+  const verify = (token: string) => verifier.verifyJwt(token, "lookup", PAYTODAY_HOSTS.production);
+  assert.deepEqual(verifier.context(await verify(valid)), { merchant: "local", currency: "NAD" });
+  assert.equal(verifier.context(Object.create(payload)), undefined);
+  await assert.rejects(verifier.verifyJwt(valid, "lookup", PAYTODAY_HOSTS.sandbox), PaymentRejected);
+  await assert.rejects(verifier.verifyJwt(valid, "create", PAYTODAY_HOSTS.production), PaymentRejected);
+  const [head, body, signature] = valid.split(".");
+  await assert.rejects(verify([head, body, (signature[0] === "A" ? "B" : "A") + signature.slice(1)].join(".")), PaymentRejected);
+  await assert.rejects(verify(await signedResponse(payload, { jku: "https://untrusted.invalid" })), PaymentRejected);
+  for (const patch of [{ exp: 0 }, { exp: undefined }, { nbf: Math.floor(Date.now() / 1000) + 3600 },
+    { iss: "wrong" }, { aud: "wrong" }, { data: { intent: {}, payment_url: "ambiguous" } }]) {
+    await assert.rejects(verify(await signedResponse({ ...payload, ...patch })), PaymentRejected);
   }
 });
 

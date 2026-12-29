@@ -61,16 +61,28 @@ The catalogue retains N$79.99 monthly and ZAR prices. Neither is payable on
 this route. The server rejects mismatched price, product and currency inputs
 before submitting a payment. No automatic renewal or switch date is configured.
 
-Production checkout remains off. The app has no installed verifier for the
-provider's signed responses. The server requires verified merchant and currency
+In Settings, a signed-in farmer can review the annual price, submit contact
+details and return to the original order. An unresolved order replaces the
+purchase button with a status check. Export access follows verified Premium
+access for the current workspace, independently of assistant availability.
+
+Production checkout remains off. No provider trust profile ships with the app.
+The server requires verified merchant and currency
 context, a matching stored intent, and a finalized transaction. A decoded JWT
 alone cannot unlock Premium. Never use the shop key as a response signing key.
 
 `runtimePayments` uses server settings `PAYTODAY_HANDLE`, `PAYTODAY_KEY` and
 `PAYTODAY_PAYMENT_ORIGIN` plus a separate 32-byte random encryption key in
-hex as `BREEDLOG_PAYTODAY_INTENT_KEY`. No environment setting can replace a
-reviewed verifier. Keep `BREEDLOG_PAYTODAY_ENABLED` unset for disabled service.
-With a verifier installed, `reconcile` pauses new orders while preserving lookup
+hex as `BREEDLOG_PAYTODAY_INTENT_KEY`. The server-only JSON setting
+`BREEDLOG_PAYTODAY_VERIFICATION` must match the reviewed provider contract.
+It pins the SPKI PEM `publicKey`, exact `algorithm`, `issuer`, `audience`,
+`merchantPath` and `currencyPath` (arrays of signed field names), `version`
+and `evidenceRef`. No production values or provider algorithm are assumed.
+The verifier requires signed, unexpired replies for each operation. Do not use
+fixture data or infer these settings from an unverified response.
+
+Keep `BREEDLOG_PAYTODAY_ENABLED` unset for disabled service.
+With a valid profile, `reconcile` pauses new orders while preserving lookup
 and cancellation. Only an explicit value of `1` admits new purchases.
 
 When moving new sales to a dedicated shop on the same contract, retain the

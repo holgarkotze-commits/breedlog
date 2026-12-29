@@ -1,7 +1,8 @@
 import { FreePlanContext } from "@/lib/plan-context";
 import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { fetchExportEntitlement } from "@/lib/export-access";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/use-auth";
@@ -112,14 +113,22 @@ function Router() {
 }
 
 function AuthenticatedApp() {
-  const { isTrial } = useAuth();
+  const { isTrial, account } = useAuth();
+  // Trial records the signup channel. Only verified access for this workspace
+  // changes export visibility. AI has its own independent availability rules.
+  const { data: access } = useQuery({
+    queryKey: ["/api/entitlements/me"], queryFn: fetchExportEntitlement,
+    enabled: isTrial && !!account, staleTime: 15_000, refetchInterval: 30_000,
+  });
+  const premium = !!account && access?.workspaceUserId === account.workspaceUserId &&
+    access?.entitlement?.planId === "premium";
   return (
     <AIAssistantProvider>
       <NavigationHistoryProvider>
         <OfflineBanner />
         <AppUpdateBanner />
         <PWAInstallPrompt />
-        <FreePlanContext.Provider value={isTrial}>
+        <FreePlanContext.Provider value={isTrial && !premium}>
           <Router />
         </FreePlanContext.Provider>
         {!isTrial && <AskBreedLogButton />}

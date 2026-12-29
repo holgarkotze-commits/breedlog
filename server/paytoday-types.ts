@@ -35,6 +35,7 @@ export type PaymentOrder = {
 
 export interface PaymentTransaction {
   hasPaymentOrder(): Promise<boolean>;
+  unresolvedOrderId(): Promise<string | undefined>;
   bindProviderTransaction(hash: string, binding: ProviderTransactionBinding): Promise<void>;
   getOrder(id: string): Promise<PaymentOrder | undefined>;
   insertOrder(order: PaymentOrder): Promise<void>;
