@@ -86,6 +86,16 @@ test("SQL-backed farmer accounts persist with isolated sessions and one-time rec
       // Switching accounts in another tab can leave the old session ID with the new cookie.
       const otherUser = b.body.profile.workspaceUserId;
       const before = await storage.getAdminActivityEvents({ userId: otherUser });
+      // Even before a server session exists, the tab knows which workspace queued the event.
+      const unseen = randomUUID();
+      const firstRequest = async (path: string, cookie: string) => fetch(base + "/api/activity/" + path, {
+        method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie, "X-Activity-Workspace": userId },
+        body: JSON.stringify({ sessionId: unseen, eventType: "offline_detected" }),
+      });
+      assert.equal((await firstRequest("event", b.cookie)).status, 409);
+      assert.equal((await firstRequest("session/heartbeat", b.cookie)).status, 409);
+      assert.equal(await storage.heartbeatAppSession(unseen, otherUser), undefined);
+      assert.equal((await firstRequest("event", a.cookie)).status, 200);
       const stale = await request("/api/activity/event", { sessionId, eventType: "offline_detected" }, b.cookie);
       assert.deepEqual(await storage.getAdminActivityEvents({ userId: otherUser }), before);
       assert.equal(stale.status, 409);

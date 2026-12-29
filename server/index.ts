@@ -56,7 +56,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader(
       "Access-Control-Allow-Headers",
-      "Authorization, Content-Type, Cache-Control, Pragma, X-Admin-Pin, X-Device-Token, X-Idempotency-Key",
+      "Authorization, Content-Type, Cache-Control, Pragma, X-Admin-Pin, X-Device-Token, X-Idempotency-Key, X-Activity-Workspace",
     );
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
   }

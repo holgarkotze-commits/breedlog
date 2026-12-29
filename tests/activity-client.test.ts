@@ -30,11 +30,13 @@ test("native activity includes the account session and retries only the owner's 
   globals("document", Object.assign(new EventTarget(), { hidden: false }));
   const calls: { path: string; init: RequestInit; body: any }[] = [];
   let interrupt = true;
+  let retry = false;
   globals("fetch", async (path: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body));
     calls.push({ path, init, body });
     if (body.route === "/animals" && interrupt) throw Error("Connection interrupted");
-    return { ok: true };
+    if (body.route === "/weights" && retry) return { ok: false, status: 500 };
+    return { ok: true, status: 200 };
   });
   try {
     local.setItem("breedlog_telemetry_queue", JSON.stringify([{ eventType: "unattributed" }]));
@@ -72,6 +74,25 @@ test("native activity includes the account session and retries only the owner's 
     destroyTelemetry();
     trackRouteView("/auth/login");
     assert.equal(calls.length, 11);
+    for (const call of calls) {
+      const headers = new Headers(call.init.headers);
+      assert.equal(headers.get("X-Activity-Workspace"), call.body.sessionId === first ? "farm-a" : "farm-b");
+    }
+
+    initTelemetry("farm-a");
+    network.onLine = false;
+    trackRouteView("/weights");
+    trackRouteView("/help");
+    retry = true;
+    network.onLine = true;
+    win.dispatchEvent(new Event("online"));
+    await tick();
+    assert.deepEqual(calls.slice(-2).map(c => c.body.route), ["/weights", "/help"]);
+    retry = false;
+    win.dispatchEvent(new Event("online"));
+    await tick();
+    assert.equal(calls.filter(c => c.body.route === "/weights").length, 2);
+    assert.equal(calls.filter(c => c.body.route === "/help").length, 1);
   } finally {
     destroyTelemetry();
   }

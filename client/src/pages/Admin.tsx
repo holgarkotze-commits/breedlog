@@ -1320,13 +1320,13 @@ export default function AdminPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3" data-testid="activity-kpi-grid">
                 <div className="rounded-lg border bg-card p-3 space-y-1">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Users className="h-3 w-3" /> Activated
+                    <Users className="h-3 w-3" /> Invite activations
                   </div>
                   <div className="text-2xl font-bold" data-testid="kpi-total-activated">{activitySummary.totalActivatedUsers}</div>
                 </div>
                 <div className="rounded-lg border bg-card p-3 space-y-1">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Zap className="h-3 w-3" /> Active today
+                    <Zap className="h-3 w-3" /> Last 24 hours
                   </div>
                   <div className="text-2xl font-bold text-primary" data-testid="kpi-active-today">{activitySummary.activeToday}</div>
                 </div>
@@ -1338,7 +1338,7 @@ export default function AdminPage() {
                 </div>
                 <div className="rounded-lg border bg-card p-3 space-y-1">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <UserCheck className="h-3 w-3" /> Recently seen
+                    <UserCheck className="h-3 w-3" /> Last 30 minutes
                   </div>
                   <div className="text-2xl font-bold" data-testid="kpi-recently-seen">{activitySummary.recentlySeen}</div>
                 </div>
@@ -1375,6 +1375,10 @@ export default function AdminPage() {
               <div className="text-sm text-muted-foreground">No activity data yet.</div>
             )}
 
+            <p className="text-xs text-muted-foreground">
+              Activity totals include signed-in farms and testers. The table below covers invite activations.
+              See Downloads and customers for Free guide requests and paying customers.
+            </p>
             {/* Filter / sort row */}
             <div className="flex flex-wrap gap-2 items-center" data-testid="activity-filter-row">
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -1415,7 +1419,7 @@ export default function AdminPage() {
                 <Loader2 className="h-4 w-4 animate-spin" /> Loading users…
               </div>
             ) : activityUsers.length === 0 ? (
-              <div className="text-sm text-muted-foreground py-4 text-center">No activated users yet.</div>
+              <div className="text-sm text-muted-foreground py-4 text-center">No invite activations match this view.</div>
             ) : (
               <div className="overflow-x-auto rounded-lg border" data-testid="activity-users-table">
                 <Table>

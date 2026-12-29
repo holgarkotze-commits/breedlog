@@ -2747,8 +2747,19 @@ export async function registerRoutes(
 
   // ── Activity Telemetry — authenticated user endpoints ──────────────────────
 
+  // An offline session may have no server row yet. Reject a stale tab's first request too.
+  // Older clients omit the hint. It never supplies an identity or grants access.
+  const checkActivityWorkspace = (req: Request, res: Response, next: NextFunction) => {
+    const expected = req.get("X-Activity-Workspace");
+    if (expected !== undefined && expected !== getUserId(req)) {
+      res.status(409).json({ message: "Activity workspace changed. Refresh this tab." });
+      return;
+    }
+    next();
+  };
+
   // POST /api/activity/event — record a telemetry event
-  app.post("/api/activity/event", requireAuth, async (req, res) => {
+  app.post("/api/activity/event", requireAuth, checkActivityWorkspace, async (req, res) => {
     try {
       const userId = getUserId(req);
       const deviceId = getDeviceId(req) ?? undefined;
@@ -2779,7 +2790,7 @@ export async function registerRoutes(
   });
 
   // POST /api/activity/session/heartbeat — update session heartbeat
-  app.post("/api/activity/session/heartbeat", requireAuth, async (req, res) => {
+  app.post("/api/activity/session/heartbeat", requireAuth, checkActivityWorkspace, async (req, res) => {
     try {
       const userId = getUserId(req);
       const deviceId = getDeviceId(req) ?? undefined;

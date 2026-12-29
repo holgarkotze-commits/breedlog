@@ -162,6 +162,7 @@ test("native shell write preflight allows the idempotency header used by create 
   assert.match(response.headers.get("access-control-allow-headers") ?? "", /Authorization/i);
   assert.match(response.headers.get("access-control-allow-headers") ?? "", /Content-Type/i);
   assert.match(response.headers.get("access-control-allow-headers") ?? "", /X-Idempotency-Key/i);
+  assert.match(response.headers.get("access-control-allow-headers") ?? "", /X-Activity-Workspace/i);
 });
 
 test("native shell auth bootstrap preflight allows the device token header used on restart", async () => {

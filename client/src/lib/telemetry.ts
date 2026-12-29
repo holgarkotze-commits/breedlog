@@ -10,7 +10,7 @@ const HEARTBEAT_INTERVAL_MS = 60_000; // 60 seconds
 let _sessionId: string | null = null;
 let _heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 let workspace: string | null = null;
-let flushing: string | null = null;
+const flushing = new Set<string>();
 
 // ── Session ID ────────────────────────────────────────────────────────────────
 
@@ -77,7 +77,8 @@ function postActivity(url: string, body: object): Promise<Response> {
   return fetch(url, {
     method: "POST",
     credentials: "include",
-    headers: buildHeaders(),
+    // This is a consistency check only. The server derives ownership from the login.
+    headers: { ...buildHeaders(), "X-Activity-Workspace": workspace ?? "" },
     body: JSON.stringify(body),
     keepalive: true,
   });
@@ -116,22 +117,29 @@ function sendEvent(eventType: string, opts: {
 
 async function flushQueue(): Promise<void> {
   const owner = workspace;
-  if (!owner || flushing === owner || !navigator.onLine) return;
-  const queue = loadQueue(owner);
-  if (!queue.length) return;
-  flushing = owner;
-  try {
-    for (const event of queue) {
+  if (!owner || flushing.has(owner) || !navigator.onLine || !loadQueue(owner).length) return;
+  flushing.add(owner);
+  const drain = async () => {
+    for (const event of loadQueue(owner)) {
       if (workspace !== owner || !navigator.onLine) break;
       const response = await postActivity("/api/activity/event", event);
-      if (!response.ok) break;
-      // Preserve the unsent tail and anything queued during this request.
+      // Hold the queue if the account changed. An isolated event error may be retried later.
+      if ([401, 403, 409, 429].includes(response.status)) break;
+      if (!response.ok) continue;
       const current = loadQueue(owner);
-      if (JSON.stringify(current[0]) !== JSON.stringify(event)) break;
-      saveQueue(owner, current.slice(1));
+      const index = current.findIndex(item => JSON.stringify(item) === JSON.stringify(event));
+      if (index >= 0) {
+        current.splice(index, 1);
+        saveQueue(owner, current);
+      }
     }
+  };
+  try {
+    // Two open tabs may get the same online notification for a shared local queue.
+    if (navigator.locks) await navigator.locks.request(QUEUE_KEY + ":" + owner, drain);
+    else await drain();
   } catch { /* Retry on reconnect. */ } finally {
-    if (flushing === owner) flushing = null;
+    flushing.delete(owner);
   }
 }
 
