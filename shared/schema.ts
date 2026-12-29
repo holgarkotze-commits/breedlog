@@ -522,6 +522,10 @@ export const breedlogPaymentOrders = pgTable("breedlog_payment_orders", {
   state: jsonb("state").notNull(),
   paymentHash: varchar("payment_hash", { length: 64 }).unique(),
 }, table => [
+  // Keep the prepared SQL invoice guard when db:push reconciles this schema.
+  uniqueIndex("breedlog_unique_provider_invoice")
+    .on(sql`(${table.snapshot}->>'providerInvoice')`)
+    .where(sql`${table.snapshot}->>'providerInvoice' IS NOT NULL`),
   uniqueIndex("breedlog_one_unresolved_annual_checkout").on(table.workspace)
     .where(sql`COALESCE(${table.state}->>'status','') NOT IN ('paid','revoked') AND (${table.state}->>'checkoutResolved') IS DISTINCT FROM 'true'`),
 ]);

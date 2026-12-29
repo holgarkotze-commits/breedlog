@@ -84,3 +84,8 @@ jobs:
 
       - name: Push DB schema
         run: npm run db:push
+
+      - name: Verify payment safeguards after schema sync
+        env:
+          BREEDLOG_ISOLATED_SQL_CERT: "1"
+        run: node --import tsx --test tests/sql/paytoday-schema.sql.test.ts
