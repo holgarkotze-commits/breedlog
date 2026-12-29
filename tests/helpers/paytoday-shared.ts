@@ -26,6 +26,12 @@ export const sharedSettings = {
   PAYTODAY_PAYMENT_ORIGIN: "https://fixture.today.com.na",
   BREEDLOG_PAYTODAY_INTENT_KEY: "a7".repeat(32),
 };
+export const linkedShop = {
+  BREEDLOG_PAYTODAY_SHOP: "fmd", PAYTODAY_ENVIRONMENT: "production",
+  PAYTODAY_HANDLE: undefined, PAYTODAY_KEY: undefined,
+  PAYTODAY_SHOP_HANDLE: sharedSettings.PAYTODAY_HANDLE,
+  PAYTODAY_SHOP_KEY: sharedSettings.PAYTODAY_KEY,
+};
 const cutover = {
   PAYTODAY_PREVIOUS_HANDLE: sharedSettings.PAYTODAY_HANDLE,
   PAYTODAY_PREVIOUS_KEY: sharedSettings.PAYTODAY_KEY,
@@ -180,6 +186,21 @@ export async function sharedAccountChecks(
     assert.equal((await after.reconcile(w, a.orderId)).status, "revoked");
     assert.equal(f.creates.length, 2);
   });
+  await t.test("linked FMD settings survive a dedicated shop cutover without copying the original secrets", async () => {
+    const f = sharedShop(tx, restart), first = randomUUID(), second = randomUUID();
+    const interim = f.connect(linkedShop);
+    const order = await interim.create(first, buyer, selection);
+    const next = f.connect({ ...linkedShop, ...cutover, BREEDLOG_PAYTODAY_SHOP: "fmd-previous",
+      PAYTODAY_PREVIOUS_HANDLE: undefined, PAYTODAY_PREVIOUS_KEY: undefined }, restart);
+    const fresh = await next.create(second, buyer, selection);
+    assert.deepEqual(f.creates.map(body => body.handle), ["fixture-shared", "fixture-dedicated"]);
+    assert.equal((await next.reconcile(first, order.orderId)).status, "paid");
+    assert.equal((await next.reconcile(second, fresh.orderId)).status, "paid");
+    [...f.intents.values()][0].data.intent.transaction_status = "refunded";
+    assert.equal((await next.reconcile(first, order.orderId)).status, "revoked");
+    assert.deepEqual(f.lookups, ["Bearer auth-fixture-shared", "Bearer auth-fixture-dedicated", "Bearer auth-fixture-shared"]);
+  });
+
   await t.test("a duplicate provider invoice cannot reserve a second workspace", async () => {
     const w = randomUUID(), other = randomUUID(), f = sharedShop(tx, restart);
     const order = await f.service.create(w, buyer, selection);

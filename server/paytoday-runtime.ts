@@ -25,13 +25,26 @@ export function runtimePayments(
     services.set(config.offer.merchant, service);
     return service;
   }
-  const current = bind(env);
+  // Replit links account secrets under their original names. Select the pair
+  // explicitly, never infer a shop or combine credentials from two sources.
+  const source = env.BREEDLOG_PAYTODAY_SHOP;
+  if (source !== undefined && source !== "fmd" && source !== "fmd-previous") return;
+  if (source && env.PAYTODAY_ENVIRONMENT !== undefined && env.PAYTODAY_ENVIRONMENT !== "production") return;
+  const linked = {
+    PAYTODAY_HANDLE: env.PAYTODAY_SHOP_HANDLE,
+    PAYTODAY_KEY: env.PAYTODAY_SHOP_KEY,
+  };
+  if (source === "fmd" && (env.PAYTODAY_HANDLE !== undefined || env.PAYTODAY_KEY !== undefined)) return;
+  const current = bind(source === "fmd" ? { ...env, ...linked } : env);
   if (!current) return;
 
   // Cutover is manual. Keep the old shop available only for its saved invoices.
   // Never try a second shop after a timeout, unknown order or rejected lookup.
   const previous = [env.PAYTODAY_PREVIOUS_HANDLE, env.PAYTODAY_PREVIOUS_KEY, env.PAYTODAY_PREVIOUS_PAYMENT_ORIGIN];
-  if (previous.some(value => value !== undefined) && !bind({ ...env,
+  if (source === "fmd-previous") {
+    if (previous[0] !== undefined || previous[1] !== undefined ||
+        !bind({ ...env, ...linked, PAYTODAY_PAYMENT_ORIGIN: previous[2] })) return;
+  } else if (previous.some(value => value !== undefined) && !bind({ ...env,
     PAYTODAY_HANDLE: previous[0], PAYTODAY_KEY: previous[1], PAYTODAY_PAYMENT_ORIGIN: previous[2],
   })) return;
 

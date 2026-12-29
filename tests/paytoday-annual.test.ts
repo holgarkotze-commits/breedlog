@@ -10,7 +10,7 @@ import { BREEDLOG_PLANS } from "../shared/commercial";
 import { responseVerification } from "../server/paytoday-verification";
 import { PaymentRejected } from "../server/paytoday-types";
 import { PAYTODAY_HOSTS } from "../server/paytoday-adapter";
-import { sharedAccountChecks, sharedSettings, fixtureProfile, signedResponse } from "./helpers/paytoday-shared";
+import { sharedAccountChecks, sharedSettings, linkedShop, fixtureProfile, signedResponse } from "./helpers/paytoday-shared";
 import { runtimePayments } from "../server/paytoday-runtime";
 import { verifyBillingEventReplay } from "./helpers/billing-event-replay";
 
@@ -67,6 +67,24 @@ test("shared shop needs a verifier, explicit settings, a payment host and persis
     { BREEDLOG_PAYTODAY_ENABLED: "0" }, { PAYTODAY_PREVIOUS_HANDLE: "unpaired" },
     { PAYTODAY_PAYMENT_ORIGIN: "" }]) {
     assert.equal(runtimePayments(tx, { ...sharedSettings, ...patch }, fixtureContract, network), undefined);
+  }
+});
+
+test("linked settings cannot silently activate, mix shops or override the provider environment", () => {
+  const tx = new InMemoryStorage().paymentTransaction;
+  const network = async () => { throw Error("No network during configuration"); };
+  const env = { ...sharedSettings, ...linkedShop, BREEDLOG_PAYTODAY_VERIFICATION: JSON.stringify(fixtureProfile) };
+  assert.ok(runtimePayments(tx, env, undefined, network));
+  for (const patch of [
+    { BREEDLOG_PAYTODAY_SHOP: undefined }, { BREEDLOG_PAYTODAY_SHOP: "unknown" },
+    { PAYTODAY_ENVIRONMENT: "sandbox" }, { PAYTODAY_HANDLE: "other" }, { PAYTODAY_KEY: "other" },
+    { PAYTODAY_SHOP_HANDLE: undefined }, { PAYTODAY_SHOP_KEY: undefined, PAYTODAY_PRIVATE_KEY: "unused" },
+    { BREEDLOG_PAYTODAY_ENABLED: undefined }, { BREEDLOG_PAYTODAY_VERIFICATION: undefined },
+    { BREEDLOG_PAYTODAY_SHOP: "fmd-previous", PAYTODAY_KEY: "new-key", PAYTODAY_HANDLE: "new-shop" },
+    { BREEDLOG_PAYTODAY_SHOP: "fmd-previous", PAYTODAY_KEY: "new-key", PAYTODAY_HANDLE: "new-shop",
+      PAYTODAY_PREVIOUS_PAYMENT_ORIGIN: env.PAYTODAY_PAYMENT_ORIGIN, PAYTODAY_PREVIOUS_KEY: "ambiguous" },
+  ]) {
+    assert.equal(runtimePayments(tx, { ...env, ...patch }, undefined, network), undefined);
   }
 });
 

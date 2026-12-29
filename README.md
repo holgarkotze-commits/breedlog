@@ -85,8 +85,17 @@ Keep `BREEDLOG_PAYTODAY_ENABLED` unset for disabled service.
 With a valid profile, `reconcile` pauses new orders while preserving lookup
 and cancellation. Only an explicit value of `1` admits new purchases.
 
-When moving new sales to a dedicated shop on the same contract, retain the
-existing intent encryption key. Move the previous shop settings into
+For a linked FMD account on Replit, set `BREEDLOG_PAYTODAY_SHOP=fmd` and link
+`PAYTODAY_SHOP_HANDLE` and `PAYTODAY_SHOP_KEY` instead of copying them into
+`PAYTODAY_HANDLE` and `PAYTODAY_KEY`. Leave the latter pair unset. Link only the
+two required settings. The payment origin, response profile and separate intent
+key are still required. The selector alone never enables payment. At cutover
+set `BREEDLOG_PAYTODAY_SHOP=fmd-previous`, keep the FMD pair linked, set
+`PAYTODAY_PREVIOUS_PAYMENT_ORIGIN` to the original origin and supply the new
+shop through the standard settings. Leave previous handle/key overrides unset.
+
+For either cutover route retain the same contract and intent encryption key.
+With no linked-account selector, move the previous shop settings into
 `PAYTODAY_PREVIOUS_HANDLE`, `PAYTODAY_PREVIOUS_KEY` and
 `PAYTODAY_PREVIOUS_PAYMENT_ORIGIN`. Old orders only query their original shop.
 Keep the original shop available for late settlements, reversals and refunds.
