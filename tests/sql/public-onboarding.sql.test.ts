@@ -83,6 +83,13 @@ test("SQL-backed farmer accounts persist with isolated sessions and one-time rec
       for (const response of results) assert.equal(response.status, 200);
       const sessions = results.filter((_, i) => i % 2 === 1).map(result => result.body.session);
       assert.ok(sessions.every(session => session.userId === userId && session.id === sessions[0].id));
+      // Switching accounts in another tab can leave the old session ID with the new cookie.
+      const otherUser = b.body.profile.workspaceUserId;
+      const before = await storage.getAdminActivityEvents({ userId: otherUser });
+      const stale = await request("/api/activity/event", { sessionId, eventType: "offline_detected" }, b.cookie);
+      assert.deepEqual(await storage.getAdminActivityEvents({ userId: otherUser }), before);
+      assert.equal(stale.status, 409);
+      assert.equal((await request("/api/activity/session/heartbeat", { sessionId }, b.cookie)).status, 409);
       assert.equal(await storage.upsertAppSession(sessionId, b.body.profile.workspaceUserId), undefined);
       assert.equal(await storage.heartbeatAppSession(sessionId, b.body.profile.workspaceUserId), undefined);
     });

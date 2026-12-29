@@ -2756,6 +2756,12 @@ export async function registerRoutes(
       if (!eventType || typeof eventType !== 'string') {
         return res.status(400).json({ message: 'eventType is required' });
       }
+      // An old tab may keep its activity session after another tab changes the login cookie.
+      // Check ownership before recording anything against the currently authenticated farmer.
+      if (sessionId && typeof sessionId === "string" &&
+          !await storage.upsertAppSession(sessionId, userId, deviceId)) {
+        return res.status(409).json({ message: "Activity session changed. Refresh this tab." });
+      }
       const ev = await storage.createActivityEvent({
         userId,
         deviceId: deviceId ?? null,
@@ -2766,10 +2772,6 @@ export async function registerRoutes(
         metadata: metadata ?? null,
         occurredAt: occurredAt ? new Date(occurredAt) : new Date(),
       });
-      // If a sessionId is included, upsert the session too
-      if (sessionId && typeof sessionId === 'string') {
-        await storage.upsertAppSession(sessionId, userId, deviceId);
-      }
       res.json({ ok: true, id: ev.id });
     } catch (err: any) {
       res.status(500).json({ message: err.message });
@@ -2785,7 +2787,9 @@ export async function registerRoutes(
       if (!sessionId || typeof sessionId !== 'string') {
         return res.status(400).json({ message: 'sessionId is required' });
       }
-      await storage.upsertAppSession(sessionId, userId, deviceId);
+      if (!await storage.upsertAppSession(sessionId, userId, deviceId)) {
+        return res.status(409).json({ message: "Activity session changed. Refresh this tab." });
+      }
       const session = await storage.heartbeatAppSession(sessionId, userId);
       res.json({ ok: true, session });
     } catch (err: any) {

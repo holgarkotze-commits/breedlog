@@ -167,6 +167,27 @@ test("heartbeat: updates lastHeartbeatAt and returns session", async () => {
 
 // ── 3. Session Duration Calculation ──────────────────────────────────────────
 
+test("a tab cannot attach another account's activity session to its own events", async () => {
+  const a = await activateAndGetToken(randomDeviceId("owner"));
+  const b = await activateAndGetToken(randomDeviceId("other"));
+  const sessionId = randomUUID();
+  const eventType = `tab_${randomUUID()}`;
+  const send = (token: string, path: string) => fetch(`${BASE_URL}/api/activity/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ sessionId, eventType }),
+  });
+  assert.equal((await send(a, "session/heartbeat")).status, 200);
+  assert.equal((await send(b, "event")).status, 409);
+  assert.equal((await send(b, "session/heartbeat")).status, 409);
+  const response = await fetch(`${BASE_URL}/api/admin/activity/events?eventType=${eventType}`, {
+    headers: { Authorization: "AdminPin 1234" },
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), []);
+  assert.equal((await send(a, "event")).status, 200);
+});
+
 test("session duration: heartbeat computes durationSeconds from startedAt", async () => {
   const deviceId = randomDeviceId("dur1");
   const token = await activateAndGetToken(deviceId);
