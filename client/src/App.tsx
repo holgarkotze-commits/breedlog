@@ -170,7 +170,7 @@ function AppContent() {
   const { user, account, isTrial, accountError, isLoading: authLoading, deviceId } = useAuth();
   const [location, navigate] = useLocation();
   const [versionChecked, setVersionChecked] = useState(false);
-  const [telemetryStarted, setTelemetryStarted] = useState(false);
+  const workspaceId = user?.id;
 
   useEffect(() => {
     const normalized = normalizePreviewPath(location);
@@ -179,20 +179,16 @@ function AppContent() {
     }
   }, [location, navigate]);
 
-  // Start telemetry once the user is known (authenticated)
+  // useAuth returns a fresh object on each render. Keep listeners alive for the workspace.
   useEffect(() => {
-    if (user && !telemetryStarted) {
-      setTelemetryStarted(true);
-      try { initTelemetry(); } catch { /* never crash */ }
-      return () => { try { destroyTelemetry(); } catch { /* ok */ } };
-    }
-  }, [user, telemetryStarted]);
+    if (!workspaceId) return;
+    initTelemetry(workspaceId);
+    return destroyTelemetry;
+  }, [workspaceId]);
 
-  // Track route views after telemetry is started
   useEffect(() => {
-    if (!telemetryStarted) return;
-    try { trackRouteView(location); } catch { /* never crash */ }
-  }, [location, telemetryStarted]);
+    if (workspaceId) trackRouteView(location);
+  }, [location, workspaceId]);
 
   // Check version on startup
   useEffect(() => {

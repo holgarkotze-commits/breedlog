@@ -1,6 +1,6 @@
 /**
  * BreedLog Telemetry Client
- * Non-breaking, offline-capable, sendBeacon-first, never crashes the app.
+ * Best-effort activity reporting for authenticated workspaces.
  */
 
 const SESSION_KEY = "breedlog_telemetry_session_id";
@@ -9,18 +9,19 @@ const HEARTBEAT_INTERVAL_MS = 60_000; // 60 seconds
 
 let _sessionId: string | null = null;
 let _heartbeatTimer: ReturnType<typeof setInterval> | null = null;
-let _flushing = false;
+let workspace: string | null = null;
+let flushing: string | null = null;
 
 // ── Session ID ────────────────────────────────────────────────────────────────
 
 function getSessionId(): string {
   if (_sessionId) return _sessionId;
   try {
-    const stored = sessionStorage.getItem(SESSION_KEY);
+    const stored = sessionStorage.getItem(SESSION_KEY + ":" + workspace);
     if (stored) { _sessionId = stored; return _sessionId; }
   } catch { /* sessionStorage unavailable */ }
   _sessionId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  try { sessionStorage.setItem(SESSION_KEY, _sessionId); } catch { /* ok */ }
+  try { sessionStorage.setItem(SESSION_KEY + ":" + workspace, _sessionId); } catch { /* ok */ }
   return _sessionId;
 }
 
@@ -36,26 +37,24 @@ interface QueuedEvent {
   sessionId: string;
 }
 
-function loadQueue(): QueuedEvent[] {
+function loadQueue(owner: string): QueuedEvent[] {
   try {
-    const raw = localStorage.getItem(QUEUE_KEY);
+    const raw = localStorage.getItem(QUEUE_KEY + ":" + owner);
     if (!raw) return [];
     return JSON.parse(raw) as QueuedEvent[];
   } catch { return []; }
 }
 
-function saveQueue(q: QueuedEvent[]): void {
+function saveQueue(owner: string, q: QueuedEvent[]): void {
   try {
     // Cap queue at 100 items to avoid unbounded growth
     const capped = q.slice(-100);
-    localStorage.setItem(QUEUE_KEY, JSON.stringify(capped));
+    localStorage.setItem(QUEUE_KEY + ":" + owner, JSON.stringify(capped));
   } catch { /* storage unavailable */ }
 }
 
 function enqueue(ev: QueuedEvent): void {
-  const q = loadQueue();
-  q.push(ev);
-  saveQueue(q);
+  if (workspace) saveQueue(workspace, [...loadQueue(workspace), ev]);
 }
 
 // ── HTTP helpers ──────────────────────────────────────────────────────────────
@@ -73,17 +72,15 @@ function buildHeaders(): Record<string, string> {
   return h;
 }
 
-function sendBeaconOrFetch(url: string, body: object): void {
-  try {
-    const payload = JSON.stringify(body);
-    // Always use fetch — sendBeacon cannot set Authorization headers
-    fetch(url, {
-      method: "POST",
-      headers: buildHeaders(),
-      body: payload,
-      keepalive: true,
-    }).catch(() => { /* silent */ });
-  } catch { /* never crash */ }
+// Native API calls cross origins. Include the same HttpOnly session as other account requests.
+function postActivity(url: string, body: object): Promise<Response> {
+  return fetch(url, {
+    method: "POST",
+    credentials: "include",
+    headers: buildHeaders(),
+    body: JSON.stringify(body),
+    keepalive: true,
+  });
 }
 
 // ── Core send ─────────────────────────────────────────────────────────────────
@@ -95,6 +92,7 @@ function sendEvent(eventType: string, opts: {
   metadata?: Record<string, unknown>;
 } = {}): void {
   try {
+    if (!workspace) return;
     const ev: QueuedEvent = {
       eventType,
       eventCategory: opts.eventCategory,
@@ -110,35 +108,30 @@ function sendEvent(eventType: string, opts: {
       return;
     }
 
-    sendBeaconOrFetch("/api/activity/event", ev);
+    void postActivity("/api/activity/event", ev).catch(() => {});
   } catch { /* never crash */ }
 }
 
 // ── Offline queue flush ───────────────────────────────────────────────────────
 
 async function flushQueue(): Promise<void> {
-  if (_flushing || !navigator.onLine) return;
-  const q = loadQueue();
-  if (q.length === 0) return;
-  _flushing = true;
+  const owner = workspace;
+  if (!owner || flushing === owner || !navigator.onLine) return;
+  const queue = loadQueue(owner);
+  if (!queue.length) return;
+  flushing = owner;
   try {
-    const remaining: QueuedEvent[] = [];
-    for (const ev of q) {
-      try {
-        const res = await fetch("/api/activity/event", {
-          method: "POST",
-          headers: buildHeaders(),
-          body: JSON.stringify(ev),
-        });
-        if (!res.ok) remaining.push(ev); // keep for retry
-      } catch {
-        remaining.push(ev);
-        break; // stop on network error
-      }
+    for (const event of queue) {
+      if (workspace !== owner || !navigator.onLine) break;
+      const response = await postActivity("/api/activity/event", event);
+      if (!response.ok) break;
+      // Preserve the unsent tail and anything queued during this request.
+      const current = loadQueue(owner);
+      if (JSON.stringify(current[0]) !== JSON.stringify(event)) break;
+      saveQueue(owner, current.slice(1));
     }
-    saveQueue(remaining);
-  } catch { /* ok */ } finally {
-    _flushing = false;
+  } catch { /* Retry on reconnect. */ } finally {
+    if (flushing === owner) flushing = null;
   }
 }
 
@@ -146,14 +139,8 @@ async function flushQueue(): Promise<void> {
 
 function sendHeartbeat(): void {
   try {
-    if (document.hidden) return;
-    const sessionId = getSessionId();
-    fetch("/api/activity/session/heartbeat", {
-      method: "POST",
-      headers: buildHeaders(),
-      body: JSON.stringify({ sessionId }),
-      keepalive: true,
-    }).catch(() => { /* silent */ });
+    if (!workspace || document.hidden || !navigator.onLine) return;
+    void postActivity("/api/activity/session/heartbeat", { sessionId: getSessionId() }).catch(() => {});
   } catch { /* never crash */ }
 }
 
@@ -203,7 +190,12 @@ function handleOffline(): void {
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
-export function initTelemetry(): void {
+export function initTelemetry(workspaceId: string): void {
+  if (!workspaceId || workspaceId === workspace) return;
+  destroyTelemetry();
+  workspace = workspaceId;
+  // Pre-upgrade analytics have no known owner. Never attribute them to a new login.
+  try { localStorage.removeItem(QUEUE_KEY); } catch { /* storage unavailable */ }
   try {
     // app_open
     sendEvent("app_open", { eventCategory: "session" });
@@ -242,6 +234,8 @@ export function trackEvent(eventType: string, opts: {
 }
 
 export function destroyTelemetry(): void {
+  workspace = null;
+  _sessionId = null;
   try {
     stopHeartbeat();
     document.removeEventListener("visibilitychange", handleVisibilityChange);

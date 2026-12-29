@@ -73,6 +73,19 @@ test("SQL-backed farmer accounts persist with isolated sessions and one-time rec
     assert.equal(a.status, 201);
     assert.equal(b.status, 201);
     assert.notEqual(a.body.profile.workspaceUserId, b.body.profile.workspaceUserId);
+    await t.test("simultaneous activity and heartbeat requests share one account session", async () => {
+      const sessionId = randomUUID();
+      const userId = a.body.profile.workspaceUserId;
+      const results = await Promise.all(Array.from({ length: 12 }, (_, i) =>
+        i % 2 === 0
+          ? request("/api/activity/event", { sessionId, eventType: "app_open" }, a.cookie)
+          : request("/api/activity/session/heartbeat", { sessionId }, a.cookie)));
+      for (const response of results) assert.equal(response.status, 200);
+      const sessions = results.filter((_, i) => i % 2 === 1).map(result => result.body.session);
+      assert.ok(sessions.every(session => session.userId === userId && session.id === sessions[0].id));
+      assert.equal(await storage.upsertAppSession(sessionId, b.body.profile.workspaceUserId), undefined);
+      assert.equal(await storage.heartbeatAppSession(sessionId, b.body.profile.workspaceUserId), undefined);
+    });
     await t.test("guide counters survive concurrent downloads without merging customers", async () => {
       const stores = [storage, new DatabaseStorage()];
       await Promise.all(Array.from({length: 12}, (_, i) =>

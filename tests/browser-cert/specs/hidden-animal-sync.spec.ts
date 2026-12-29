@@ -116,6 +116,12 @@ test('real account UI saves an animal offline immediately and drains it on recon
     page.on('requestfailed', request => console.log('Browser request failed:', new URL(request.url()).pathname, request.failure()?.errorText));
     page.on('pageerror', error => console.log('Browser page error:', error.message));
     await page.goto(baseURL + '/auth/register');
+    const activity: string[] = [];
+    page.on('response', response => {
+      if (response.url().endsWith('/api/activity/event') && response.ok()) {
+        activity.push(response.request().postDataJSON().eventType);
+      }
+    });
     await page.locator('#account-email').fill(`offline-ui-${Date.now()}@example.test`);
     await page.locator('#account-password').fill('Local-offline-acceptance-password');
     await page.getByRole('checkbox').check(); await page.getByRole('button', { name: 'Create account', exact: true }).click();
@@ -134,6 +140,8 @@ test('real account UI saves an animal offline immediately and drains it on recon
     await expect.poll(queued, { timeout: 20_000 }).toBe(0);
     const rows = await page.evaluate(async () => (await fetch('/api/animals')).json());
     expect(rows.filter((row: any) => row.tagId === 'LOCAL-OFFLINE-UI')).toHaveLength(1);
+    await expect.poll(() => activity).toEqual(expect.arrayContaining(['app_open', 'offline_detected', 'online_restored']));
+    expect(activity.filter(type => type === 'app_open')).toHaveLength(1);
     // Unsupported queue work must be retained, rather than marked synced/lost.
     const result = await page.evaluate(async () => {
       const db = await import(/* @vite-ignore */ '/src/lib/indexeddb.ts');

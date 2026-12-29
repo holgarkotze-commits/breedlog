@@ -248,7 +248,7 @@ export interface IStorage {
 
   // Activity Telemetry
   createActivityEvent(data: Omit<InsertActivityEvent, 'id' | 'createdAt'>): Promise<ActivityEvent>;
-  upsertAppSession(sessionId: string, userId: string, deviceId?: string): Promise<AppSession>;
+  upsertAppSession(sessionId: string, userId: string, deviceId?: string): Promise<AppSession | undefined>;
   heartbeatAppSession(sessionId: string, userId: string): Promise<AppSession | undefined>;
   endAppSession(sessionId: string, userId: string): Promise<void>;
   // Admin: Activity
@@ -1250,14 +1250,17 @@ export class DatabaseStorage implements IStorage {
     return row;
   }
 
-  async upsertAppSession(sessionId: string, userId: string, deviceId?: string): Promise<AppSession> {
-    const existing = await db.select().from(userAppSessions)
-      .where(eq(userAppSessions.sessionId, sessionId)).limit(1);
-    if (existing.length > 0) return existing[0];
+  async upsertAppSession(sessionId: string, userId: string, deviceId?: string): Promise<AppSession | undefined> {
+    // App-open, first route and heartbeat may arrive before the first insert commits.
     const [row] = await db.insert(userAppSessions)
       .values({ sessionId, userId, deviceId: deviceId ?? null, isActive: true })
+      .onConflictDoNothing({ target: userAppSessions.sessionId })
       .returning();
-    return row;
+    if (row) return row;
+    const [existing] = await db.select().from(userAppSessions)
+      .where(and(eq(userAppSessions.sessionId, sessionId), eq(userAppSessions.userId, userId)))
+      .limit(1);
+    return existing;
   }
 
   async heartbeatAppSession(sessionId: string, userId: string): Promise<AppSession | undefined> {
@@ -2043,9 +2046,9 @@ export class InMemoryStorage implements IStorage {
     return ev;
   }
 
-  async upsertAppSession(sessionId: string, userId: string, deviceId?: string): Promise<AppSession> {
+  async upsertAppSession(sessionId: string, userId: string, deviceId?: string): Promise<AppSession | undefined> {
     const existing = this.appSessionMap.get(sessionId);
-    if (existing) return existing;
+    if (existing) return existing.userId === userId ? existing : undefined;
     const id = this.appSessionIdSeq++;
     const now = this.now();
     const s: AppSession = { id, sessionId, userId, deviceId: deviceId ?? null, startedAt: now, lastHeartbeatAt: now, endedAt: null, durationSeconds: null, isActive: true, createdAt: now };
