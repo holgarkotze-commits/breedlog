@@ -50,17 +50,34 @@ For an isolated preview, use `USE_IN_MEMORY_STORAGE=1 npm run dev` (or `npm star
 
 ### PayToday annual candidate — NOT enabled
 
-The server-only candidate reuses the observed FMD transport from
-`Digital-Landing-Page/app.py` blob `497b6919764a875afec4f62ecfebd270d0eeaf37`.
-It does **not** copy FMD's unsigned JWT decoding or infer merchant/currency
-authorization. No real provider request is wired into the application.
+The candidate reuses the existing FMD transport and the shared shop invoice
+convention from Videon. The server reserves a unique
+`STITCHWORX-BREEDLOG-<12 uppercase hex>` reference alongside the private order
+snapshot. The browser returns the separate BREEDLOG order ID. A signed-in
+farmer can only reconcile the original order in their own workspace.
 
-`BREEDLOG_PAYTODAY_ENABLED` defaults off; setting it alone cannot enable payments.
-No provider-confirmed contract is installed. Checkout and reconciliation return
-unavailable until a reviewed contract verifies JWTs and exact merchant, currency
-and amount units, and an explicitly approved merchant and versioned annual price
-are composed into the existing billing lane. Public checkout remains disabled. The Premium catalogue lists N$79.99 monthly
-and N$799 annually.
+The shared route currently represents the N$799 annual offer in whole NAD.
+The catalogue retains N$79.99 monthly and ZAR prices. Neither is payable on
+this route. The server rejects mismatched price, product and currency inputs
+before submitting a payment. No automatic renewal or switch date is configured.
+
+Production checkout remains off. The app has no installed verifier for the
+provider's signed responses. The server requires verified merchant and currency
+context, a matching stored intent, and a finalized transaction. A decoded JWT
+alone cannot unlock Premium. Never use the shop key as a response signing key.
+
+`runtimePayments` uses server settings `PAYTODAY_HANDLE`, `PAYTODAY_KEY` and
+`PAYTODAY_PAYMENT_ORIGIN` plus a separate 32-byte random encryption key in
+hex as `BREEDLOG_PAYTODAY_INTENT_KEY`. No environment setting can replace a
+reviewed verifier. Keep `BREEDLOG_PAYTODAY_ENABLED` unset for disabled service.
+With a verifier installed, `reconcile` pauses new orders while preserving lookup
+and cancellation. Only an explicit value of `1` admits new purchases.
+
+When moving new sales to a dedicated shop on the same contract, retain the
+existing intent encryption key. Move the previous shop settings into
+`PAYTODAY_PREVIOUS_HANDLE`, `PAYTODAY_PREVIOUS_KEY` and
+`PAYTODAY_PREVIOUS_PAYMENT_ORIGIN`. Old orders only query their original shop.
+Keep the original shop available for late settlements, reversals and refunds.
 
 `migrations/0001_paytoday_annual_candidate.sql` is prepared only: no startup
 migration applies it. Apply/review only under separate deployment authority.
@@ -98,7 +115,7 @@ environment and verified-provider-contract identity.
 **Financial safety:** an apparent provider sandbox/test environment may still
 charge real currency. Use injected fake-network fixtures only for this candidate;
 do not make real provider calls or treat sandbox mode as financial authorization.
-No live contract or configuration is installed. Private merchant contracts,
+No live verifier or configuration is installed. Private merchant contracts,
 correspondence, document links and fee details must not be copied into GitHub.
 
 ## Repository rules

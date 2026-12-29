@@ -12,12 +12,14 @@ const contactSchema = z.object({
   phone: z.string().min(3).max(40),
 }).strict();
 
-export function requireAnnualService(service?: AnnualPayToday): AnnualPayToday {
+type Service = Pick<AnnualPayToday, "create" | "reconcile" | "cancel">;
+
+export function requireAnnualService(service?: Service): Service {
   if (!service) throw new PaymentUnavailable();
   return service;
 }
 
-export async function createAnnualCheckout(service: AnnualPayToday | undefined, workspace: string, body: unknown) {
+export async function createAnnualCheckout(service: Service | undefined, workspace: string, body: unknown) {
   const active = requireAnnualService(service); // fail closed before parsing/storing PII
   const input = z.object({
     provider: z.literal("paytoday"), productCode: z.enum(["premium_annual", "premium_monthly"]),
@@ -27,7 +29,7 @@ export async function createAnnualCheckout(service: AnnualPayToday | undefined, 
   return active.create(workspace, input.contact, { productCode: input.productCode, currency: input.currency });
 }
 
-export function registerPayTodayReturns(app: Express, auth: RequestHandler, service?: AnnualPayToday) {
+export function registerPayTodayReturns(app: Express, auth: RequestHandler, service?: Service) {
   const handle: RequestHandler = async (req, res) => {
     try {
       const active = requireAnnualService(service);

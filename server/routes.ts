@@ -11,6 +11,7 @@ import { setupDeviceAuth, registerDeviceAuthRoutes, requireDeviceAuth, requireAd
 import { registerAIRoutes } from "./ai/breedlog-ai-routes";
 import { registerPublicOnboardingRoutes } from "./public-onboarding";
 import { createAnnualCheckout, registerPayTodayReturns } from "./paytoday-routes";
+import { runtimePayments } from "./paytoday-runtime";
 import { PaymentRejected, PaymentUnavailable } from "./paytoday-types";
 import { getCheckoutSession } from "./commercial";
 import { parse } from "csv-parse/sync";
@@ -174,12 +175,13 @@ async function seedMasterSimulationIfNeeded(targetUserId: string, code: string) 
 
 export async function registerRoutes(
   httpServer: Server,
-  app: Express
+  app: Express,
+  payments = runtimePayments(storage.paymentTransaction)
 ): Promise<Server> {
   // Setup device-based authentication
   setupDeviceAuth(app);
   registerDeviceAuthRoutes(app);
-  registerPublicOnboardingRoutes(app);
+  registerPublicOnboardingRoutes(app, payments);
   
   // NOTE: The Replit-template AI integration routes (chat /api/conversations*,
   // image /api/generate-image, audio voice-stream) are intentionally NOT
@@ -252,12 +254,13 @@ export async function registerRoutes(
       typeof req.query.locale === "string" ? req.query.locale : req.get("accept-language")?.split(",")[0],
       typeof req.query.currency === "string" ? req.query.currency : undefined);
     res.json({
-      provider: "test-provider",
+      provider: payments ? "paytoday" : "test-provider",
       pricingVersion: BREEDLOG_PRICING_VERSION,
-      pricing,
+      pricing: { ...pricing, checkoutEnabled: !!payments?.checkoutEnabled && pricing.currency === "NAD" },
       products: pricing.priceApproved ? Object.values(BILLING_CATALOG)
         .filter(product => product.billingPeriod !== "addon")
         .map(product => ({ productCode: product.productCode, planId: product.planId, billingPeriod: product.billingPeriod,
+          ...(payments ? { checkoutEnabled: payments.checkoutEnabled && pricing.currency === "NAD" && product.productCode === "premium_annual" } : {}),
           currency: pricing.currency, amountMinor: product.billingPeriod === "monthly" ? pricing.monthlyMinor
             : product.billingPeriod === "annual" ? pricing.annualMinor : Math.round(product.amountNad * 100) })) : [],
     });
@@ -273,16 +276,15 @@ export async function registerRoutes(
   });
 
   app.post("/api/billing/checkout-session", requireAuth, async (req, res) => {
-    // Until the merchant contract is verified, only explicitly enabled isolated tests may create sessions.
-    if (!billingTestRoutesEnabled) {
+    // Never fall back to a simulator when a shared payment request fails.
+    if (!billingTestRoutesEnabled && (!payments?.checkoutEnabled || req.body?.provider !== "paytoday")) {
       return res.status(503).json({ code: "PAYMENTS_UNAVAILABLE", message: "Checkout is not yet available." });
     }
     try {
       const userId = getUserId(req);
       if (req.body?.provider === "paytoday") {
-        // No verified provider contract/approved merchant and offer are installed.
-        // Do not construct a live adapter or make a provider request.
-        return res.status(201).json(await createAnnualCheckout(undefined, userId, req.body));
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(201).json(await createAnnualCheckout(payments?.checkoutEnabled ? payments : undefined, userId, req.body));
       }
       if (req.body?.provider && req.body.provider !== "test-provider") throw new PaymentRejected();
       const body = z.object({
@@ -309,7 +311,7 @@ export async function registerRoutes(
     }
   });
 
-  registerPayTodayReturns(app, requireAuth);
+  registerPayTodayReturns(app, requireAuth, payments);
 
   app.post("/api/billing/portal-session", requireAuth, async (req, res) => {
     if (!billingTestRoutesEnabled) {

@@ -7,6 +7,8 @@ import { installedPayTodayContract, PayTodayAdapter } from "../server/paytoday-a
 import { applyBillingEvent, getEntitlementState, getBillingSubscriptionState, cancelBillingSubscription,
   createCheckoutSession, completeTestCheckoutSession } from "../server/commercial";
 import { BREEDLOG_PLANS } from "../shared/commercial";
+import { sharedAccountChecks, sharedSettings } from "./helpers/paytoday-shared";
+import { runtimePayments } from "../server/paytoday-runtime";
 import { verifyBillingEventReplay } from "./helpers/billing-event-replay";
 
 test("simulator event keys are bounded and replays preserve payment state", () =>
@@ -46,6 +48,27 @@ for (const outcome of ["success", "timeout", "malformed", "non-2xx"] as const) {
     } finally { Object.assign(console, original); }
   });
 }
+
+test("shared shop needs a verifier, explicit settings, a payment host and persistent storage", () => {
+  const tx = new InMemoryStorage().paymentTransaction;
+  const network = async () => { throw new Error("No network during configuration"); };
+  assert.equal(runtimePayments(tx, sharedSettings, undefined, network), undefined);
+  const contract = installedPayTodayContract(fixtureContract, sharedSettings.PAYTODAY_PAYMENT_ORIGIN)!;
+  assert.throws(() => contract.amountToProvider(7999));
+  for (const bad of ["https://today.com.na.attacker.invalid", "http://pay.today.com.na", "https://user@pay.today.com.na",
+    "https://pay.today.com.na/path", "https://pay.today.com.na:444", "https://pay.today.com.na?q=1"]) {
+    assert.equal(installedPayTodayContract(fixtureContract, bad), undefined);
+  }
+  for (const patch of [{ NODE_ENV: "test" }, { USE_IN_MEMORY_STORAGE: "1" }, { DATABASE_URL: "" },
+    { PAYTODAY_HANDLE: " " }, { PAYTODAY_KEY: "" }, { BREEDLOG_PAYTODAY_INTENT_KEY: "short" },
+    { BREEDLOG_PAYTODAY_ENABLED: "0" }, { PAYTODAY_PREVIOUS_HANDLE: "unpaired" },
+    { PAYTODAY_PAYMENT_ORIGIN: "" }]) {
+    assert.equal(runtimePayments(tx, { ...sharedSettings, ...patch }, fixtureContract, network), undefined);
+  }
+});
+
+test("shared shop and merchant cutover in memory", t =>
+  sharedAccountChecks(t, new InMemoryStorage().paymentTransaction));
 
 test("annual candidate memory transaction conformance", async t => {
   const storage = new InMemoryStorage();

@@ -1,5 +1,6 @@
 import { PaymentRejected, PaymentUnavailable } from "./paytoday-types";
 import type { AnnualOffer } from "./paytoday-types";
+import { isSharedInvoice, sharedAccountContract, type ResponseVerification } from "./paytoday-shared";
 
 // Reused from Digital-Landing-Page/app.py, blob
 // 497b6919764a875afec4f62ecfebd270d0eeaf37. These are OBSERVED transport
@@ -22,13 +23,13 @@ export interface VerifiedPayTodayContract {
   // No inferred/default currency or merchant, and no FMD credential fallback.
   context(claims: Json): { merchant: string; currency: string } | undefined;
   // Provider-confirmed successful financial transaction details, NOT the
-  // payment_token (which identifies an intent). Mapping remains uninstalled.
+  // payment_token (which identifies an intent).
   finalizedTransaction(claims: Json): FinalizedTransaction | undefined;
   // Optional independently verified proof that this intent can no longer be
   // paid. A failed attempt/status alone is NOT proof of closed checkout.
   intentNonPayable?(claims: Json): boolean;
-  // FMD's integer amount convention is NOT independently verified. Mapping
-  // and exact minor-unit conversion must be established in the approved contract.
+  // Pricing must be representable exactly under the selected contract.
+  sharedAccount?: true;
   amountToProvider(minor: number): string | number;
   amountFromProvider(amount: unknown): number | undefined;
   allowedPaymentOrigins: readonly string[];
@@ -92,10 +93,13 @@ export class PayTodayAdapter implements PayTodayProvider {
 
   async create(invoice: string, offer: AnnualOffer, contact: Contact, returnUrl: string) {
     if (offer.environment !== this.environment || offer.merchant !== this.credentials.handle ||
-        offer.contractVersion !== this.contract.version || !invoice.startsWith("BREEDLOG-")) throw new PaymentRejected();
+        offer.contractVersion !== this.contract.version ||
+        (this.contract.sharedAccount ? !isSharedInvoice(invoice) || offer.currency !== "NAD" ||
+          offer.product !== "breedlog_premium_annual" : !/^BREEDLOG-[A-F0-9]{32}$/.test(invoice))) throw new PaymentRejected();
+    const amount = this.contract.amountToProvider(offer.amountMinor);
     const bearer = await this.authorize();
     const claims = await this.request("/web/create/payment/intent/", "create", {
-      handle: this.credentials.handle, amount: this.contract.amountToProvider(offer.amountMinor),
+      handle: this.credentials.handle, amount,
       invoice_number: invoice, user_first_name: contact.firstName, user_last_name: contact.lastName,
       user_email: contact.email, user_phone_number: contact.phone, return_url: returnUrl,
     }, bearer);
@@ -118,7 +122,12 @@ export class PayTodayAdapter implements PayTodayProvider {
     // handling and any alternative transport must be confirmed before activation.
     const claims = await this.request(`/web/payment/lookup/${encodeURIComponent(token)}/`, "lookup", undefined, bearer);
     const intent = claims.intent ?? claims.data?.intent;
-    if (!intent || typeof intent !== "object") throw new PaymentRejected();
+    if (!intent || typeof intent !== "object" || Array.isArray(intent) ||
+        (this.contract.sharedAccount && (!isSharedInvoice(intent.invoice_number) ||
+          intent.payment_token !== token ||
+          !["pending", "failed", "cancelled", "success", "refunded", "reversed"].includes(intent.transaction_status)))) {
+      throw new PaymentRejected();
+    }
     const context = this.contract.context(claims);
     return {
       status: intent.transaction_status,
@@ -132,8 +141,10 @@ export class PayTodayAdapter implements PayTodayProvider {
   }
 }
 
-// Deliberately no unsigned JWT decoder, no guessed merchant/currency fields,
-// no PAYTODAY_PRIVATE_KEY signing assumption, and no installed live contract.
-export function installedPayTodayContract(): VerifiedPayTodayContract | undefined {
-  return undefined;
+// The existing shop key authenticates outbound calls. It is not a JWT verification key.
+// No production response verifier has been established for this account yet.
+export function installedPayTodayContract(
+  verification?: ResponseVerification, paymentOrigin?: string,
+): VerifiedPayTodayContract | undefined {
+  return verification && sharedAccountContract(verification, paymentOrigin);
 }

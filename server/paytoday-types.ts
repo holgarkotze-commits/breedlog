@@ -12,6 +12,8 @@ export type AnnualOffer = Readonly<{
 
 export type PaymentOrder = {
   id: string;
+  // Shared-account reference is immutable. Legacy orders used their id on both sides.
+  providerInvoice?: string;
   workspace: string;
   offer: AnnualOffer;
   createdAt: string;

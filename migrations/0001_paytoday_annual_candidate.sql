@@ -17,6 +17,11 @@ CREATE TABLE IF NOT EXISTS breedlog_payment_orders (
   CHECK (snapshot->'offer'->>'product' IN ('breedlog_premium_annual', 'breedlog_premium_monthly')),
   CHECK (snapshot->'offer'->>'provider' = 'paytoday')
 );
+-- Reapplying this preparation also covers existing tables. Older snapshots
+-- without a shared merchant invoice keep their original internal order id.
+CREATE UNIQUE INDEX IF NOT EXISTS breedlog_unique_provider_invoice
+  ON breedlog_payment_orders ((snapshot->>'providerInvoice'))
+  WHERE snapshot->>'providerInvoice' IS NOT NULL;
 -- An uncertain provider outcome is not a lease: time/browser expiry never frees
 -- this reservation. Existing duplicate unresolved rows make preparation fail
 -- closed for explicit review; never delete or rewrite them automatically.

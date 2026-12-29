@@ -7,7 +7,7 @@ import type { PaymentTransact } from "../../server/paytoday-types";
 // SYNTHETIC signed test contract. Not a claim about PayToday JWT algorithms,
 // field names, currency conventions or merchant verification.
 const fixtureKey = "synthetic-provider-signing-key-for-tests-only";
-function sign(payload: unknown) {
+export function sign(payload: unknown) {
   const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return data + "." + createHmac("sha256", fixtureKey).update(data).digest("base64url");
 }

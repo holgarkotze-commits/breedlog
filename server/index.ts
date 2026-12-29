@@ -145,7 +145,8 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse && !path.toLowerCase().startsWith("/api/admin/guide-analytics")) {
+      if (capturedJsonResponse && !path.toLowerCase().startsWith("/api/admin/guide-analytics") &&
+          !path.toLowerCase().startsWith("/api/billing/")) {
         // Redact credential-bearing fields and truncate: raw bodies here
         // previously wrote 365-day device tokens and full backup payloads
         // into production logs.

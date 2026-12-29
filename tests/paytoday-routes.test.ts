@@ -7,6 +7,7 @@ import { registerRoutes } from "../server/routes";
 import { storage, InMemoryStorage } from "../server/storage";
 import { registerPayTodayReturns, createAnnualCheckout } from "../server/paytoday-routes";
 import { fixture } from "./helpers/paytoday-fixture";
+import { buyer, selection, sharedShop } from "./helpers/paytoday-shared";
 
 test("real HTTP routes reject unavailable payments, forged callbacks and cross-product webhooks", async t => {
   process.env.BILLING_WEBHOOK_SECRET = "fixture-webhook-secret";
@@ -78,6 +79,65 @@ test("real HTTP routes reject unavailable payments, forged callbacks and cross-p
       });
       assert.equal(r.status, 401);
     });
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
+});
+
+test("public signup can only purchase the listed annual NAD offer with an installed test verifier", async () => {
+  const shop = sharedShop(storage.paymentTransaction);
+  const app = express();
+  app.use(express.json());
+  const server = createServer(app);
+  await registerRoutes(server, app, shop.service);
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = "http://127.0.0.1:" + (server.address() as any).port;
+  let cookie = "";
+  const request = (path: string, body?: object) => fetch(base + path, {
+    method: body ? "POST" : "GET", body: body && JSON.stringify(body),
+    headers: { Cookie: cookie, "Content-Type": "application/json" },
+  });
+  try {
+    const payload = { ...selection, provider: "paytoday", contact: buyer };
+    const checkout = "/api/billing/checkout-session";
+    assert.equal((await request(checkout, payload)).status, 401);
+    const signup = await request("/api/auth/register", { email: "shop@test.example", password: "fixture-only-password",
+      acceptedTerms: true });
+    assert.equal(signup.status, 201);
+    cookie = signup.headers.get("set-cookie")!.split(";")[0];
+    const profile = await signup.json();
+    assert.equal(profile.billingAvailable, true);
+    const nad = await (await request("/api/billing/catalog?currency=NAD")).json();
+    assert.equal(nad.provider, "paytoday");
+    assert.deepEqual(nad.products.filter((p: any) => p.checkoutEnabled).map((p: any) => p.productCode), ["premium_annual"]);
+    const zar = await (await request("/api/billing/catalog?currency=ZAR")).json();
+    assert.equal(zar.pricing.checkoutEnabled, false);
+    assert.ok(zar.products.every((p: any) => p.checkoutEnabled === false));
+    assert.equal((await request(checkout, { ...payload, provider: "test-provider" })).status, 403);
+    assert.equal((await request("/api/ai/ask", {})).status, 403);
+    assert.equal((await request(checkout, { ...payload, merchant: "other" })).status, 400);
+    assert.equal((await request(checkout, { ...payload, productCode: "premium_monthly" })).status, 409);
+    assert.equal((await request(checkout, { ...payload, currency: "ZAR" })).status, 409);
+    assert.equal(shop.creates.length, 0);
+    const opened = await request(checkout, payload);
+    assert.equal(opened.status, 201);
+    assert.equal(opened.headers.get("cache-control"), "no-store");
+    const result = await opened.json();
+    assert.deepEqual(Object.keys(result).sort(), ["checkoutUrl", "orderId", "status"]);
+    assert.equal(shop.creates.length, 1);
+    const payment = [...shop.intents.values()][0].data.intent;
+    payment.transaction_status = "pending";
+    const callback = await request("/api/billing/paytoday/return?order=" + result.orderId + "&status=success");
+    assert.equal((await callback.json()).status, "pending");
+    payment.transaction_status = "success";
+    const paid = await request("/api/billing/paytoday/reconcile", { order: result.orderId, token: "forged" });
+    assert.equal((await paid.json()).status, "paid");
+    const subscription = await (await request("/api/billing/subscription")).json();
+    assert.equal(subscription.entitlement.planId, "premium");
+    assert.equal(subscription.subscription.paymentOrderId, result.orderId);
+    const cancelled = await request("/api/billing/subscription/cancel", {});
+    assert.equal((await cancelled.json()).cancelAtPeriodEnd, true);
   } finally {
     server.closeAllConnections();
     await new Promise<void>(resolve => server.close(() => resolve()));

@@ -98,6 +98,9 @@ export function memoryPaymentTransact(settings: Map<string, string>): PaymentTra
           return o?.workspace === workspace ? structuredClone(o) : undefined;
         },
         async insertOrder(o) {
+          if (o.providerInvoice && [...staged.values()].some(existing => existing.providerInvoice === o.providerInvoice)) {
+            throw new PaymentRejected();
+          }
           if (o.workspace !== workspace || staged.has(o.id) || [...staged.values()].some(existing =>
             existing.workspace === workspace && !["paid", "revoked"].includes(existing.state.status) &&
             existing.state.checkoutResolved !== true)) throw new PaymentRejected();

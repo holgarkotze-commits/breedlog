@@ -54,7 +54,7 @@ async function issueRecoveryCode(accountId: string) {
   return (await provider.issueToken("password_recovery", accountId, 365 * 24 * 60, { purpose: "saved_recovery_code" })).token;
 }
 
-export function registerPublicOnboardingRoutes(app: Express) {
+export function registerPublicOnboardingRoutes(app: Express, payments?: { checkoutEnabled: boolean }) {
   app.use("/api/auth", (_req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
@@ -75,7 +75,7 @@ export function registerPublicOnboardingRoutes(app: Express) {
     const profile = await buildManagedAuthProfile(storage, req.session.accountId);
     const workspace = await storage.getAccountWorkspace(profile.accountId);
     res.json({ authenticated: true, profile, trial: workspace?.migrationSource === PUBLIC_TRIAL_SOURCE,
-      limits: BREEDLOG_PLANS.free.limits, billingAvailable: false, aiAvailable: false });
+      limits: BREEDLOG_PLANS.free.limits, billingAvailable: !!payments?.checkoutEnabled, aiAvailable: false });
   }));
 
   app.post("/api/auth/register", handle(async (req, res) => {
@@ -101,7 +101,7 @@ export function registerPublicOnboardingRoutes(app: Express) {
     const recoveryCode = await issueRecoveryCode(result.account.id);
     await establishSession(req, result.account.id, result.profile.workspaceUserId, device.deviceId);
     res.status(201).json({ authenticated: true, profile: result.profile, recoveryCode,
-      trial: true, limits: BREEDLOG_PLANS.free.limits, billingAvailable: false, aiAvailable: false });
+      trial: true, limits: BREEDLOG_PLANS.free.limits, billingAvailable: !!payments?.checkoutEnabled, aiAvailable: false });
   }));
 
   app.post("/api/auth/login", handle(async (req, res) => {
@@ -160,9 +160,16 @@ export function registerPublicOnboardingRoutes(app: Express) {
   // Public trials must not call any paid AI provider or simulated checkout.
   app.use(["/api/ai", "/api/billing"], async (req, res, next) => {
     try {
-      // Approved read-only plan display is available to trials. Checkout,
-      // provider calls and simulated upgrades remain blocked below.
-      if (req.method === "GET" && req.originalUrl.split("?")[0] === "/api/billing/catalog") return next();
+      const path = req.originalUrl.split("?")[0];
+      if (req.method === "GET" && path === "/api/billing/catalog") return next();
+      // Only the explicitly installed PayToday service may be used by farmers.
+      // Paused sales keep return/reconciliation available for existing orders.
+      if (payments && (
+        (req.method === "GET" && ["/api/billing/paytoday/return", "/api/billing/subscription"].includes(path)) ||
+        (req.method === "POST" && ["/api/billing/paytoday/reconcile", "/api/billing/subscription/cancel"].includes(path)) ||
+        (payments.checkoutEnabled && req.method === "POST" && path === "/api/billing/checkout-session" &&
+          req.body?.provider === "paytoday")
+      )) return next();
       const workspace = req.session.accountId ? await storage.getAccountWorkspace(req.session.accountId) : null;
       if (workspace?.migrationSource === PUBLIC_TRIAL_SOURCE) {
         return res.status(403).json({ code: "COMING_SOON", message: "AI and paid plans are coming soon. Your free trial remains available." });

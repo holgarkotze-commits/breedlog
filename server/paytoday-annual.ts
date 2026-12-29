@@ -1,12 +1,14 @@
 import crypto from "node:crypto";
 import type { AnnualOffer, PaymentOrder, PaymentTransact, PaymentTransaction } from "./paytoday-types";
 import { PaymentRejected, PaymentUnavailable } from "./paytoday-types";
-import { installedPayTodayContract } from "./paytoday-adapter";
+import { isSharedInvoice, sharedInvoice } from "./paytoday-shared";
+import { installedPayTodayContract, type VerifiedPayTodayContract } from "./paytoday-adapter";
 import type { Contact, PayTodayProvider } from "./paytoday-adapter";
 import { BREEDLOG_PRICING_VERSION, premiumPrice, effectivePaidAccess, paidTermTime, type BillingCurrency } from "@shared/commercial";
 
 export interface AnnualPaymentConfig {
   enabled: boolean;
+  sharedInvoice?: boolean;
   merchantAuthorizationRef: string;
   priceApprovalRef: string;
   contractEvidenceRef: string;
@@ -32,12 +34,32 @@ export function assertAnnualConfig(config: AnnualPaymentConfig | undefined): ass
   } catch { throw new PaymentUnavailable(); }
 }
 
-// No env flag alone may promote the observed FMD protocol into a verified
-// authorization contract. This lane stays unavailable until a reviewed provider
-// contract AND merchant/price approval/configuration are installed.
-export function runtimeAnnualConfig(): AnnualPaymentConfig | undefined {
-  if (process.env.BREEDLOG_PAYTODAY_ENABLED !== "1" || !installedPayTodayContract()) return undefined;
-  return undefined;
+// Match the shared shop settings used by Videon. A config flag never substitutes
+// for the response verifier. The original monthly price contains cents and
+// must not be rounded, repriced or sent through a whole-NAD account.
+export function runtimeAnnualConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  contract: VerifiedPayTodayContract | undefined = installedPayTodayContract(),
+): AnnualPaymentConfig | undefined {
+  const handle = env.PAYTODAY_HANDLE;
+  const key = env.BREEDLOG_PAYTODAY_INTENT_KEY;
+  const price = premiumPrice("NAD", "annual");
+  if (env.NODE_ENV !== "production" || !["1", "reconcile"].includes(env.BREEDLOG_PAYTODAY_ENABLED ?? "") ||
+      env.USE_IN_MEMORY_STORAGE === "1" || !env.DATABASE_URL?.trim() ||
+      !contract?.sharedAccount || !contract.allowedPaymentOrigins.includes(env.PAYTODAY_PAYMENT_ORIGIN ?? "") ||
+      !handle?.trim() || handle !== handle.trim() || !env.PAYTODAY_KEY?.trim() ||
+      !key || !/^[0-9a-fA-F]{64}$/.test(key) || key === env.PAYTODAY_KEY || price === null ||
+      contract.amountFromProvider(contract.amountToProvider(price)) !== price) return;
+  const config: AnnualPaymentConfig = {
+    enabled: true, sharedInvoice: true,
+    merchantAuthorizationRef: "operator-shared-shop-2026-12-29",
+    priceApprovalRef: BREEDLOG_PRICING_VERSION, contractEvidenceRef: contract.evidenceRef,
+    returnOrigin: "https://breedlog.stitchworx.net", encryptionKey: Buffer.from(key, "hex"),
+    offer: { product: "breedlog_premium_annual", provider: "paytoday", amountMinor: price, currency: "NAD",
+      version: BREEDLOG_PRICING_VERSION, merchant: handle, environment: "production", contractVersion: contract.version },
+  };
+  assertAnnualConfig(config);
+  return config;
 }
 
 function seal(token: string, key: Buffer): string {
@@ -58,7 +80,9 @@ const entitlementKey = (workspace: string) => `commercial:entitlement:${workspac
 const subscriptionKey = (workspace: string) => `commercial:subscription:${workspace}`;
 
 function checkedOrder(order: PaymentOrder | undefined, workspace: string, config: AnnualPaymentConfig): PaymentOrder {
-  if (!order || order.workspace !== workspace || !/^BREEDLOG-[A-F0-9]{32}$/.test(order.id) ||
+  if (!order || order.workspace !== workspace ||
+      (order.providerInvoice !== undefined && !isSharedInvoice(order.providerInvoice)) ||
+      !!order.providerInvoice !== !!config.sharedInvoice || !/^BREEDLOG-[A-F0-9]{32}$/.test(order.id) ||
       (["product", "provider", "currency", "merchant", "environment", "contractVersion"] as const)
         .some(key => order.offer[key] !== config.offer[key]) ||
       !Number.isSafeInteger(order.offer.amountMinor) || order.offer.amountMinor <= 0 ||
@@ -105,6 +129,7 @@ export class AnnualPayToday {
     const now = this.now();
     const order: PaymentOrder = {
       id: "BREEDLOG-" + crypto.randomBytes(16).toString("hex").toUpperCase(), workspace,
+      ...(this.config.sharedInvoice ? { providerInvoice: sharedInvoice() } : {}),
       offer: this.config.offer, createdAt: now.toISOString(),
       expiresAt: new Date(now.getTime() + 30 * 60_000).toISOString(), state: { status: "creating" },
     };
@@ -124,7 +149,7 @@ export class AnnualPayToday {
     // or uncertain response and blocks another create. Never expire it on a
     // clock/browser deadline. Reconciliation of a saved intent IS retry-safe.
     try {
-      const created = await this.provider.create(order.id, order.offer, contact,
+      const created = await this.provider.create(order.providerInvoice ?? order.id, order.offer, contact,
         `${this.config.returnOrigin}/api/billing/paytoday/return?order=${order.id}`);
       if (typeof created.token !== "string" || !created.token || created.token.length > 4096 || !created.url) throw new PaymentRejected();
       return await this.transact(workspace, async tx => {
@@ -166,7 +191,7 @@ export class AnnualPayToday {
     return this.transact(workspace, async tx => {
       const saved = checkedOrder(await tx.getOrder(id), workspace, this.config);
       const state = saved.state;
-      if (payment.invoice !== saved.id || payment.amountMinor !== saved.offer.amountMinor ||
+      if (payment.invoice !== (saved.providerInvoice ?? saved.id) || payment.amountMinor !== saved.offer.amountMinor ||
           payment.currency !== saved.offer.currency || payment.merchant !== saved.offer.merchant ||
           typeof payment.paymentToken !== "string" || !payment.paymentToken || payment.paymentToken.length > 4096) {
         // Do not permanently consume a possibly malformed response: safe retry
@@ -217,7 +242,7 @@ export class AnnualPayToday {
       if (!transaction || transaction.status !== "success" ||
           typeof transaction.reference !== "string" || !transaction.reference ||
           transaction.reference !== transaction.reference.trim() || transaction.reference.length > 256 ||
-          transaction.invoice !== saved.id || transaction.amountMinor !== saved.offer.amountMinor ||
+          transaction.invoice !== (saved.providerInvoice ?? saved.id) || transaction.amountMinor !== saved.offer.amountMinor ||
           transaction.currency !== saved.offer.currency || transaction.merchant !== saved.offer.merchant) throw new PaymentRejected();
       const finalized = finalizedTime(transaction.finalizedAt);
       if (finalized.getTime() < new Date(saved.createdAt).getTime() ||
@@ -272,13 +297,13 @@ export class AnnualPayToday {
     if (!this.provider.recoverIntent) return { orderId: id, status: "recovery_required" as const };
     let token: string;
     try {
-      const recovered = await this.provider.recoverIntent(order.id, structuredClone(order.offer));
+      const recovered = await this.provider.recoverIntent(order.providerInvoice ?? order.id, structuredClone(order.offer));
       token = recovered.token;
       if (typeof token !== "string" || !token || token.length > 4096) throw new PaymentRejected();
       // Recovery evidence must match the frozen invoice and commercial context
       // BEFORE persisting a token. Entitlements still require full reconciliation.
       const payment = await this.provider.lookup(token);
-      if (payment.invoice !== order.id || payment.amountMinor !== order.offer.amountMinor ||
+      if (payment.invoice !== (order.providerInvoice ?? order.id) || payment.amountMinor !== order.offer.amountMinor ||
           payment.currency !== order.offer.currency || payment.merchant !== order.offer.merchant ||
           typeof payment.paymentToken !== "string" || !payment.paymentToken || payment.paymentToken.length > 4096) {
         throw new PaymentRejected();
