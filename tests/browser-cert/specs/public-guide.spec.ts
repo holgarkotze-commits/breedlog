@@ -2,6 +2,47 @@ import { dismissWithEscape } from "../dialog";
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+test("visitors can compare Premium without a payment or an account", async ({ page, baseURL }) => {
+  if (!baseURL || !/^http:\/\/(127\.0\.0\.1|localhost):/.test(baseURL)) throw Error("Local test server required");
+  const purchases: string[] = [];
+  page.on("request", r => { if (r.url().includes("/api/billing/")) purchases.push(r.url()); });
+  for (const width of [360, 768, 1366]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.goto("/?topic=growth&utm_source=field");
+    const open = page.getByRole("button", { name: "Compare Premium" });
+    const dialog = page.getByRole("dialog", { name: "Free or Premium?" });
+    await open.click();
+    await expect(dialog).toContainText("30 active animals");
+    await expect(dialog).toContainText("N$799 / year");
+    await expect(dialog).toContainText("up to 3 devices");
+    await expect(dialog.getByRole("status")).toContainText("currently closed");
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({ animations: "disabled", path: test.info().outputPath("plans-" + width + ".png") });
+    await dismissWithEscape(dialog);
+    await expect(page).toHaveURL(/topic=growth&utm_source=field/);
+    await expect(open).toBeFocused();
+  }
+  const compare = page.getByRole("button", { name: "Compare Premium" });
+  const modal = page.getByRole("dialog");
+  await page.setExtraHTTPHeaders({ "x-browser-payment-fixture": "annual" });
+  await compare.click();
+  await expect(modal.getByRole("status")).toContainText("checkout is open");
+  await dismissWithEscape(modal);
+  // The service worker forwards API requests, so intercept at the context level.
+  let unavailable = false;
+  await page.context().route("**/api/public/plans", route => {
+    unavailable = true;
+    return route.fulfill({ status: 503 });
+  });
+  await compare.click();
+  await expect(modal.getByRole("status")).toContainText("couldn’t check");
+  expect(unavailable).toBe(true);
+  await modal.getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByTestId("form-login")).toBeVisible();
+  await expect(modal).toHaveCount(1);
+  expect(purchases).toEqual([]);
+});
+
 test("public dialogs preserve the page, campaign and unsent registration", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/?topic=growth&utm_source=field");

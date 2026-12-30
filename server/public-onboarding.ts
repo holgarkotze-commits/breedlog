@@ -55,6 +55,12 @@ async function issueRecoveryCode(accountId: string) {
 }
 
 export function registerPublicOnboardingRoutes(app: Express, payments?: { checkoutEnabled: boolean }) {
+  // Public plan information only. The authenticated catalog still decides eligibility.
+  app.get("/api/public/plans", (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json({ annualNadAvailable: payments?.checkoutEnabled === true });
+  });
+
   app.use("/api/auth", (_req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();

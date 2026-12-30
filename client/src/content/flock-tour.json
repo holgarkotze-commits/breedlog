@@ -452,8 +452,8 @@
     "id": "premium",
     "section": "Account and help",
     "title": "Choose the right plan",
-    "intro": "Free includes 30 active animals. The South African price panel shows the planned Premium options in rand.",
-    "tip": "Paid checkout remains unavailable.",
+    "intro": "Free includes 30 active animals. Premium removes the limit and adds printing and PDF exports. Check Settings for current payment options.",
+    "tip": "The example screen shows prices in rand. Annual checkout uses Namibian dollars.",
     "alt": "South African pricing in rand and the two unavailable payment buttons.",
     "photo": {
       "file": "premium.webp",
