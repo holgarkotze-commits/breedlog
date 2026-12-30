@@ -1,21 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SOURCE_SHA="$(node scripts/browser-evidence.mjs verify)"
 printf "[Gate] Running runtime/API checks...\n"
 npm run check >/dev/null
 npm run build >/dev/null
 npm run test:cert >/dev/null
 
-STATUS_FILE="artifacts/browser-certification/RESULT.json"
-if [[ ! -f "$STATUS_FILE" ]]; then
-  printf "[Gate] Browser offline/sync certification artifact missing: %s\n" "$STATUS_FILE"
-  printf "[Gate] Run npm run test:browser-cert before the release gate.\n"
-  exit 1
-fi
-
-if ! grep -q '"passed"[[:space:]]*:[[:space:]]*true' "$STATUS_FILE"; then
-  printf "[Gate] Browser certification artifact exists but does not indicate pass.\n"
-  exit 1
-fi
-
-printf "[Gate] Release gate passed.\n"
+# Reject changes to source or evidence during the gate itself.
+node scripts/browser-evidence.mjs verify "$SOURCE_SHA" >/dev/null
+printf "[Gate] Release gate passed for %s.\n" "$SOURCE_SHA"

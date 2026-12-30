@@ -4,6 +4,9 @@ set -euo pipefail
 RESULT_DIR="artifacts/browser-certification"
 RESULT_FILE="$RESULT_DIR/RESULT.json"
 mkdir -p "$RESULT_DIR"
+# Invalidate any previous pass before dependency checks or an interrupted run.
+printf '%s\n' '{"status":"running","passed":false}' > "$RESULT_FILE"
+SOURCE_SHA="$(node scripts/browser-evidence.mjs source)"
 
 if ! npm ls @playwright/test --depth=0 >/dev/null 2>&1; then
   cat > "$RESULT_FILE" <<'JSON'
@@ -19,7 +22,8 @@ JSON
   exit 1
 fi
 
-if ! npx playwright test --config tests/browser-cert/playwright.config.ts; then
+# Force a fresh test server instead of silently reusing a different build.
+if ! CI=true npx playwright test --config tests/browser-cert/playwright.config.ts; then
   cat > "$RESULT_FILE" <<'JSON'
 {
   "status": "failed",
@@ -31,9 +35,15 @@ JSON
   exit 1
 fi
 
+if [[ -z "$SOURCE_SHA" || "$SOURCE_SHA" != "$(node scripts/browser-evidence.mjs source)" ]]; then
+  SOURCE_SHA=""
+  echo "[Browser Cert] Diagnostic run only. No stable clean local source to certify."
+fi
+
 cat > "$RESULT_FILE" <<JSON
 {
   "status": "passed",
+  "sourceSha": "$SOURCE_SHA",
   "passed": true,
   "suites": [
     "tests/browser-cert/specs/field-campaign.spec.ts",
