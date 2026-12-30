@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import type { AnnualOffer, PaymentOrder, PaymentTransact, PaymentTransaction } from "./paytoday-types";
-import { PaymentRejected, PaymentUnavailable } from "./paytoday-types";
+import { BREEDLOG_INVOICE, PaymentRejected, PaymentUnavailable } from "./paytoday-types";
 import { installedPayTodayContract } from "./paytoday-adapter";
 import type { Contact, PayTodayProvider } from "./paytoday-adapter";
 import { BREEDLOG_PRICING_VERSION, premiumPrice, effectivePaidAccess, paidTermTime, type BillingCurrency } from "@shared/commercial";
@@ -58,7 +58,7 @@ const entitlementKey = (workspace: string) => `commercial:entitlement:${workspac
 const subscriptionKey = (workspace: string) => `commercial:subscription:${workspace}`;
 
 function checkedOrder(order: PaymentOrder | undefined, workspace: string, config: AnnualPaymentConfig): PaymentOrder {
-  if (!order || order.workspace !== workspace || !/^BREEDLOG-[A-F0-9]{32}$/.test(order.id) ||
+  if (!order || order.workspace !== workspace || !BREEDLOG_INVOICE.test(order.id) ||
       (["product", "provider", "currency", "merchant", "environment", "contractVersion"] as const)
         .some(key => order.offer[key] !== config.offer[key]) ||
       !Number.isSafeInteger(order.offer.amountMinor) || order.offer.amountMinor <= 0 ||
@@ -102,6 +102,9 @@ export class AnnualPayToday {
   async create(workspace: string, contact: Contact, selection?: { productCode: string; currency?: string }) {
     if (selection && (selection.productCode !== this.config.offer.product.replace("breedlog_", "") ||
         (selection.currency && selection.currency !== this.config.offer.currency))) throw new PaymentRejected();
+    // Reject unsupported local mappings before creating a durable reservation.
+    // Historical reconciliation always uses the frozen invoice, not this preflight.
+    this.provider.assertOfferSupported?.(this.config.offer);
     const now = this.now();
     const order: PaymentOrder = {
       id: "BREEDLOG-" + crypto.randomBytes(16).toString("hex").toUpperCase(), workspace,

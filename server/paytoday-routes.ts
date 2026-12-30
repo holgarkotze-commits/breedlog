@@ -2,9 +2,9 @@ import type { Express, RequestHandler } from "express";
 import { z } from "zod";
 import { getUserId } from "./device-auth";
 import type { AnnualPayToday } from "./paytoday-annual";
-import { PaymentRejected, PaymentUnavailable } from "./paytoday-types";
+import { BREEDLOG_INVOICE, PaymentRejected, PaymentUnavailable } from "./paytoday-types";
 
-const orderSchema = z.string().regex(/^BREEDLOG-[A-F0-9]{32}$/);
+const orderSchema = z.string().regex(BREEDLOG_INVOICE);
 const contactSchema = z.object({
   firstName: z.string().min(1).max(100),
   lastName: z.string().min(1).max(100),
