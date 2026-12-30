@@ -30,6 +30,8 @@ export type PaymentOrder = {
     // Set only with verified proof a failed/cancelled intent is no longer payable.
     // Rejected/expired/creating alone may still represent an unknown outcome.
     checkoutResolved?: true;
+    // One durable dispatch across every FMD worker, even after an uncertain response.
+    fmdCreateClaimed?: true;
   };
 };
 

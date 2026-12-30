@@ -85,6 +85,36 @@ Keep `BREEDLOG_PAYTODAY_ENABLED` unset for disabled service.
 With a valid profile, `reconcile` pauses new orders while preserving lookup
 and cancellation. Only an explicit value of `1` admits new purchases.
 
+### FMD service route
+
+With `BREEDLOG_PAYTODAY_SHOP=fmd-relay`, FMD keeps the shop key. Set the
+expected `PAYTODAY_HANDLE` and supply a dedicated Ed25519 PKCS#8 PEM in
+`BREEDLOG_FMD_SIGNING_KEY` through the server secret store. Leave the merchant
+key and linked credentials out of BREEDLOG. FMD only receives the corresponding
+public key as `BREEDLOG_FMD_PUBLIC_KEY` (SPKI PEM). Install the same reviewed
+PayToday verification profile at both services. BREEDLOG still needs the
+approved payment origin, separate intent encryption key and prepared ledger.
+Never use fixture profiles for live checkout.
+
+FMD must run the isolated annual endpoint at
+`https://fmddefensekit.com/api/breedlog/annual`. Both switches default off.
+With `FMD_BREEDLOG_RELAY=1` on FMD and the BREEDLOG switch enabled, the
+availability probe checks the connection without contacting PayToday.
+The two servers exchange short-lived signed requests over HTTPS. FMD calls the
+fixed BREEDLOG claim endpoint before creating a single N$799 intent. A lost
+reply leaves the original reservation pending investigation. Do not retry an
+uncertain create. BREEDLOG verifies the signed PayToday reply independently.
+Keep credentials, signed requests, personal details and response bodies out of logs.
+
+To pause sales set both switches to `reconcile`. For a dedicated shop, keep
+FMD in reconciliation mode, select `fmd-relay-previous`, and supply the old
+handle and origin as `PAYTODAY_PREVIOUS_HANDLE` and
+`PAYTODAY_PREVIOUS_PAYMENT_ORIGIN`. Retain the signing key, response profile
+and intent key. Supply the new direct shop settings separately. Never retry an
+old order through the new merchant.
+
+### Direct shop settings
+
 For a linked FMD account on Replit, set `BREEDLOG_PAYTODAY_SHOP=fmd` and link
 `PAYTODAY_SHOP_HANDLE` and `PAYTODAY_SHOP_KEY` instead of copying them into
 `PAYTODAY_HANDLE` and `PAYTODAY_KEY`. Leave the latter pair unset. Link only the

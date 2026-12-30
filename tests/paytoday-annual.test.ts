@@ -12,6 +12,7 @@ import { PaymentRejected } from "../server/paytoday-types";
 import { PAYTODAY_HOSTS } from "../server/paytoday-adapter";
 import { sharedAccountChecks, sharedSettings, linkedShop, fixtureProfile, signedResponse } from "./helpers/paytoday-shared";
 import { runtimePayments } from "../server/paytoday-runtime";
+import { relayChecks } from "./helpers/paytoday-fmd";
 import { verifyBillingEventReplay } from "./helpers/billing-event-replay";
 
 test("simulator event keys are bounded and replays preserve payment state", () =>
@@ -115,6 +116,8 @@ test("response trust profile requires a pinned public key and verified claims", 
 
 test("shared shop and merchant cutover in memory", t =>
   sharedAccountChecks(t, new InMemoryStorage().paymentTransaction));
+
+test("FMD relay in memory", t => relayChecks(t, new InMemoryStorage().paymentTransaction));
 
 test("annual candidate memory transaction conformance", async t => {
   const storage = new InMemoryStorage();

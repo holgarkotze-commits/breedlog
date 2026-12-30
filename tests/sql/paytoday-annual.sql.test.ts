@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { annualConformance, fixture } from "../helpers/paytoday-fixture";
 import { sharedAccountChecks } from "../helpers/paytoday-shared";
+import { relayChecks } from "../helpers/paytoday-fmd";
 import { simulatorAtomicity } from "../helpers/paytoday-simulator-concurrency";
 import { verifyBillingEventReplay } from "../helpers/billing-event-replay";
 
@@ -28,6 +29,7 @@ test("isolated PostgreSQL annual payment persistence, concurrency and atomic fau
     const settlementPool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
     try {
       await sharedAccountChecks(t, sqlPaymentTransact(pool), sqlPaymentTransact(settlementPool));
+      await relayChecks(t, sqlPaymentTransact(pool), sqlPaymentTransact(settlementPool));
       await simulatorAtomicity(t, new DatabaseStorage(), sqlPaymentTransact(settlementPool), async workspace => ({
         orders: (await pool.query("SELECT * FROM breedlog_payment_orders WHERE workspace=$1 ORDER BY id", [workspace])).rows,
         ledger: (await pool.query("SELECT * FROM breedlog_provider_transactions WHERE binding->>'workspace'=$1 ORDER BY transaction_hash", [workspace])).rows,

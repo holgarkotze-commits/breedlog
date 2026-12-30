@@ -178,6 +178,18 @@ export async function registerRoutes(
   app: Express,
   payments = runtimePayments(storage.paymentTransaction)
 ): Promise<Server> {
+  // No browser cookie or user-supplied status can authorize this operation.
+  // Only the short-lived signed order and its locked reservation are accepted.
+  const claimFmdCreate = payments?.claimFmdCreate;
+  if (claimFmdCreate) {
+    app.post("/api/billing/paytoday/fmd/claim", async (req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      try {
+        await claimFmdCreate(req.body);
+        res.status(204).end();
+      } catch { res.status(409).end(); }
+    });
+  }
   // Setup device-based authentication
   setupDeviceAuth(app);
   registerDeviceAuthRoutes(app);
@@ -260,15 +272,17 @@ export async function registerRoutes(
     } catch {
       return res.status(503).json({ code: "PAYMENTS_UNAVAILABLE", message: "Payment status is unavailable." });
     }
+    const available = await payments?.available() ?? false;
     res.json({
       provider: payments ? "paytoday" : "test-provider",
-      ...(payments && { pendingOrder: pendingOrder ?? null, annualNadAvailable: payments.checkoutEnabled }),
+      ...(payments && { pendingOrder: pendingOrder ?? null, annualNadAvailable: available }),
+      ...(payments?.fmdCheckout && { fmdCheckout: true }),
       pricingVersion: BREEDLOG_PRICING_VERSION,
-      pricing: { ...pricing, checkoutEnabled: !!payments?.checkoutEnabled && pricing.currency === "NAD" },
+      pricing: { ...pricing, checkoutEnabled: available && pricing.currency === "NAD" },
       products: pricing.priceApproved ? Object.values(BILLING_CATALOG)
         .filter(product => product.billingPeriod !== "addon")
         .map(product => ({ productCode: product.productCode, planId: product.planId, billingPeriod: product.billingPeriod,
-          ...(payments ? { checkoutEnabled: payments.checkoutEnabled && pricing.currency === "NAD" && product.productCode === "premium_annual" } : {}),
+          ...(payments ? { checkoutEnabled: available && pricing.currency === "NAD" && product.productCode === "premium_annual" } : {}),
           currency: pricing.currency, amountMinor: product.billingPeriod === "monthly" ? pricing.monthlyMinor
             : product.billingPeriod === "annual" ? pricing.annualMinor : Math.round(product.amountNad * 100) })) : [],
     });

@@ -14,6 +14,7 @@ type Catalog = {
   products: { productCode: string; checkoutEnabled?: boolean; amountMinor: number; currency: string }[];
   pendingOrder?: string | null;
   annualNadAvailable?: boolean;
+  fmdCheckout?: boolean;
 };
 type Props = {
   workspace: string;
@@ -194,6 +195,10 @@ export function PlanPricing({ workspace, email, online, web, entitlement }: Prop
           </div>
           <label className="block space-y-1 text-sm">Email<Input defaultValue={email} type="email" name="email" autoComplete="email" maxLength={254} required /></label>
           <label className="block space-y-1 text-sm">Mobile number<Input name="phone" type="tel" autoComplete="tel" minLength={3} maxLength={40} required /></label>
+          {data?.fmdCheckout && <p className="text-sm">
+            You’re buying BREEDLOG Premium through FMD Biosecurity’s PayToday account.
+            FMD Biosecurity forwards your contact details to PayToday for this purchase.
+          </p>}
           <p className="text-sm text-muted-foreground">PayToday uses these details for your payment. Review the amount on the next screen.</p>
           {message && <p role="alert" className="text-sm">{message}</p>}
           {!online && <p role="status">Reconnect to continue.</p>}

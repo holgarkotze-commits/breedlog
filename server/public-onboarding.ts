@@ -54,11 +54,12 @@ async function issueRecoveryCode(accountId: string) {
   return (await provider.issueToken("password_recovery", accountId, 365 * 24 * 60, { purpose: "saved_recovery_code" })).token;
 }
 
-export function registerPublicOnboardingRoutes(app: Express, payments?: { checkoutEnabled: boolean }) {
+export function registerPublicOnboardingRoutes(app: Express, payments?: { checkoutEnabled: boolean; available?: () => Promise<boolean> }) {
+  const available = () => payments?.available?.() ?? !!payments?.checkoutEnabled;
   // Public plan information only. The authenticated catalog still decides eligibility.
-  app.get("/api/public/plans", (_req, res) => {
+  app.get("/api/public/plans", async (_req, res) => {
     res.set("Cache-Control", "no-store");
-    res.json({ annualNadAvailable: payments?.checkoutEnabled === true });
+    res.json({ annualNadAvailable: await available() });
   });
 
   app.use("/api/auth", (_req, res, next) => {
@@ -81,7 +82,7 @@ export function registerPublicOnboardingRoutes(app: Express, payments?: { checko
     const profile = await buildManagedAuthProfile(storage, req.session.accountId);
     const workspace = await storage.getAccountWorkspace(profile.accountId);
     res.json({ authenticated: true, profile, trial: workspace?.migrationSource === PUBLIC_TRIAL_SOURCE,
-      limits: BREEDLOG_PLANS.free.limits, billingAvailable: !!payments?.checkoutEnabled, aiAvailable: false });
+      limits: BREEDLOG_PLANS.free.limits, billingAvailable: await available(), aiAvailable: false });
   }));
 
   app.post("/api/auth/register", handle(async (req, res) => {
@@ -107,7 +108,7 @@ export function registerPublicOnboardingRoutes(app: Express, payments?: { checko
     const recoveryCode = await issueRecoveryCode(result.account.id);
     await establishSession(req, result.account.id, result.profile.workspaceUserId, device.deviceId);
     res.status(201).json({ authenticated: true, profile: result.profile, recoveryCode,
-      trial: true, limits: BREEDLOG_PLANS.free.limits, billingAvailable: !!payments?.checkoutEnabled, aiAvailable: false });
+      trial: true, limits: BREEDLOG_PLANS.free.limits, billingAvailable: await available(), aiAvailable: false });
   }));
 
   app.post("/api/auth/login", handle(async (req, res) => {

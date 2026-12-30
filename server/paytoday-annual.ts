@@ -9,6 +9,7 @@ import { BREEDLOG_PRICING_VERSION, premiumPrice, effectivePaidAccess, paidTermTi
 export interface AnnualPaymentConfig {
   enabled: boolean;
   sharedInvoice?: boolean;
+  requireFmdClaim?: boolean;
   merchantAuthorizationRef: string;
   priceApprovalRef: string;
   contractEvidenceRef: string;
@@ -40,6 +41,7 @@ export function assertAnnualConfig(config: AnnualPaymentConfig | undefined): ass
 export function runtimeAnnualConfig(
   env: NodeJS.ProcessEnv = process.env,
   contract: VerifiedPayTodayContract | undefined = installedPayTodayContract(),
+  transport: "direct" | "fmd-relay" = "direct",
 ): AnnualPaymentConfig | undefined {
   const handle = env.PAYTODAY_HANDLE;
   const key = env.BREEDLOG_PAYTODAY_INTENT_KEY;
@@ -47,11 +49,13 @@ export function runtimeAnnualConfig(
   if (env.NODE_ENV !== "production" || !["1", "reconcile"].includes(env.BREEDLOG_PAYTODAY_ENABLED ?? "") ||
       env.USE_IN_MEMORY_STORAGE === "1" || !env.DATABASE_URL?.trim() ||
       !contract?.sharedAccount || !contract.allowedPaymentOrigins.includes(env.PAYTODAY_PAYMENT_ORIGIN ?? "") ||
-      !handle?.trim() || handle !== handle.trim() || !env.PAYTODAY_KEY?.trim() ||
+      !handle?.trim() || handle !== handle.trim() ||
+      (transport === "direct" ? !env.PAYTODAY_KEY?.trim() :
+        env.PAYTODAY_KEY !== undefined || !env.BREEDLOG_FMD_SIGNING_KEY || price !== 79900) ||
       !key || !/^[0-9a-fA-F]{64}$/.test(key) || key === env.PAYTODAY_KEY || price === null ||
       contract.amountFromProvider(contract.amountToProvider(price)) !== price) return;
   const config: AnnualPaymentConfig = {
-    enabled: true, sharedInvoice: true,
+    enabled: true, sharedInvoice: true, requireFmdClaim: transport === "fmd-relay",
     merchantAuthorizationRef: "operator-shared-shop-2026-12-29",
     priceApprovalRef: BREEDLOG_PRICING_VERSION, contractEvidenceRef: contract.evidenceRef,
     returnOrigin: "https://breedlog.stitchworx.net", encryptionKey: Buffer.from(key, "hex"),
@@ -150,7 +154,7 @@ export class AnnualPayToday {
     // clock/browser deadline. Reconciliation of a saved intent IS retry-safe.
     try {
       const created = await this.provider.create(order.providerInvoice ?? order.id, order.offer, contact,
-        `${this.config.returnOrigin}/api/billing/paytoday/return?order=${order.id}`);
+        `${this.config.returnOrigin}/api/billing/paytoday/return?order=${order.id}`, workspace);
       if (typeof created.token !== "string" || !created.token || created.token.length > 4096 || !created.url) throw new PaymentRejected();
       return await this.transact(workspace, async tx => {
         const saved = checkedOrder(await tx.getOrder(order.id), workspace, this.config);
@@ -161,6 +165,7 @@ export class AnnualPayToday {
         const state = saved.state;
         if (state.intentCipher && open(state.intentCipher, this.config.encryptionKey) !== created.token) throw new PaymentRejected();
         if (state.status === "creating") {
+          if (this.config.requireFmdClaim && !state.fmdCreateClaimed) throw new PaymentRejected();
           await tx.updateOrderState(saved.id, { ...state, status: "pending",
             intentCipher: state.intentCipher ?? seal(created.token, this.config.encryptionKey) });
           return { orderId: saved.id, checkoutUrl: created.url, status: "pending" as const };
@@ -186,7 +191,7 @@ export class AnnualPayToday {
     }
     // Token is loaded ONLY from this order, never a browser/callback payload.
     let payment: Awaited<ReturnType<PayTodayProvider["lookup"]>>;
-    try { payment = await this.provider.lookup(open(order.state.intentCipher, this.config.encryptionKey)); }
+    try { payment = await this.provider.lookup(open(order.state.intentCipher, this.config.encryptionKey), order.providerInvoice); }
     catch { throw new PaymentRejected(); }
     return this.transact(workspace, async tx => {
       const saved = checkedOrder(await tx.getOrder(id), workspace, this.config);
