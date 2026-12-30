@@ -1,3 +1,5 @@
+import { createAnnualCheckout } from "../server/paytoday-routes";
+import { PaymentRejected, PaymentUnavailable } from "../server/paytoday-types";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { InMemoryStorage } from "../server/storage";
@@ -6,7 +8,7 @@ import { fixture, fixtureConfig, fixtureContract, annualConformance } from "./he
 import { installedPayTodayContract, PayTodayAdapter } from "../server/paytoday-adapter";
 import { applyBillingEvent, getEntitlementState, getBillingSubscriptionState, cancelBillingSubscription,
   createCheckoutSession, completeTestCheckoutSession } from "../server/commercial";
-import { BREEDLOG_PLANS } from "../shared/commercial";
+import { BREEDLOG_PLANS, premiumPrice } from "../shared/commercial";
 import { verifyBillingEventReplay } from "./helpers/billing-event-replay";
 
 test("simulator event keys are bounded and replays preserve payment state", () =>
@@ -105,4 +107,55 @@ test("expired annual entitlement downgrades without deleting livestock or extend
   const checkout = await createCheckoutSession(storage, f.workspace, "premium_annual");
   await assert.rejects(() => completeTestCheckoutSession(storage, checkout.sessionId));
   assert.equal((await getBillingSubscriptionState(storage, f.workspace))!.provider, "paytoday");
+});
+
+// Exercise the public checkout boundary with a synthetic contract only.
+for (const [interval, amountMinor, wire] of [["monthly", 7999, 79.99], ["annual", 79900, 799]] as const) {
+  test(`NAD ${interval} survives create, exact invoice lookup and concurrent replay`, async () => {
+    assert.equal(premiumPrice("NAD", interval), amountMinor);
+    const tx = new InMemoryStorage().paymentTransaction;
+    const config = fixtureConfig();
+    config.offer = { ...config.offer, product: `breedlog_premium_${interval}`, amountMinor };
+    const f = fixture(tx, config);
+    const order = await createAnnualCheckout(f.service, f.workspace, {
+      productCode: `premium_${interval}`, provider: "paytoday", currency: "NAD", contact: f.contact,
+    });
+    const request = JSON.parse(f.calls[1].init!.body as string);
+    assert.equal(request.amount, wire);
+    assert.equal(request.invoice_number, order.orderId);
+    const results = await Promise.all([f.service, f.restart()].map(s => s.reconcile(f.workspace, order.orderId)));
+    assert.deepEqual(results[0], results[1]);
+    assert.equal(results[0].status, "paid");
+    assert.equal(f.calls.filter(c => c.url.endsWith("/create/payment/intent/")).length, 1);
+    assert.equal((await tx(f.workspace, t => t.getOrder(order.orderId)))?.offer.amountMinor, amountMinor);
+  });
+}
+
+test("an incompatible price mapping cannot reserve an invoice or contact the provider", async () => {
+  const tx = new InMemoryStorage().paymentTransaction;
+  const config = fixtureConfig();
+  config.offer = { ...config.offer, product: "breedlog_premium_monthly", amountMinor: 7999 };
+  const f = fixture(tx, config);
+  let requests = 0;
+  for (const amountToProvider of [
+    () => 79, () => 80, () => NaN, () => Infinity, () => " ", () => { throw Error("private mapping diagnostic"); },
+  ]) {
+    const adapter = new PayTodayAdapter("sandbox", { handle: config.offer.merchant, key: "fixture" },
+      { ...fixtureContract, amountToProvider }, async () => { requests++; throw Error("unexpected network"); });
+    const service = new AnnualPayToday(config, tx, adapter);
+    await assert.rejects(() => createAnnualCheckout(service, f.workspace, {
+      productCode: "premium_monthly", provider: "paytoday", currency: "NAD", contact: f.contact,
+    }), PaymentUnavailable);
+    assert.equal(requests, 0);
+    assert.equal(await tx(f.workspace, t => t.hasPaymentOrder()), false);
+  }
+});
+
+test("unapproved or malformed invoice references never reach the shared merchant", async () => {
+  const f = fixture(new InMemoryStorage().paymentTransaction);
+  for (const id of ["BREEDLOG-", "BREEDLOG-" + "A".repeat(31), "BREEDLOG-" + "F".repeat(33),
+    "STITCHWORX-VIDEON-0123456789AB", "STITCHWORX-BREEDLOG-0123456789AB"]) {
+    await assert.rejects(() => f.provider.create(id, f.config.offer, f.contact, f.config.returnOrigin), PaymentRejected);
+  }
+  assert.equal(f.calls.length, 0);
 });

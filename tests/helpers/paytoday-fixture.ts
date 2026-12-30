@@ -29,7 +29,14 @@ export const fixtureContract: VerifiedPayTodayContract = {
   },
   intentNonPayable: claims => claims.fixtureIntentNonPayable === true,
   amountToProvider: minor => minor / 100,
-  amountFromProvider: amount => typeof amount === "number" && Number.isSafeInteger(amount * 100) ? amount * 100 : undefined,
+  // Fixture-only decimal major units. Never round binary floating-point cents.
+  amountFromProvider(amount) {
+    if (typeof amount !== "number") return undefined;
+    const parts = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(amount));
+    if (!parts) return undefined;
+    const minor = Number(parts[1] + (parts[2] ?? "").padEnd(2, "0"));
+    return Number.isSafeInteger(minor) && minor > 0 ? minor : undefined;
+  },
   allowedPaymentOrigins: ["https://fixture-payment.invalid"],
 };
 
@@ -62,15 +69,15 @@ export function fixture(transact: PaymentTransact, override?: AnnualPaymentConfi
       const body = JSON.parse(init!.body as string);
       assert.equal((init!.headers as any).Authorization, "Bearer fixture-access-secret");
       assert.ok(body.invoice_number.startsWith("BREEDLOG-"));
-      assert.equal(body.amount, 123);
+      assert.equal(body.amount, config.offer.amountMinor / 100);
       assert.equal(body.return_url, config.returnOrigin + "/api/billing/paytoday/return?order=" + body.invoice_number);
       lastInvoice = body.invoice_number;
       const token = "intent-secret-" + randomUUID();
       intents.set(token, {
-        intent: { transaction_status: "success", invoice_number: lastInvoice, amount: 123, payment_token: "intent-id-" + randomUUID(),
+        intent: { transaction_status: "success", invoice_number: lastInvoice, amount: body.amount, payment_token: "intent-id-" + randomUUID(),
           transaction_data: { fixtureFinalized: {
             reference: "transaction-secret-" + randomUUID(), status: "success", finalizedAt: now.toISOString(),
-            invoice: lastInvoice, amountMinor: 12300, merchant: config.offer.merchant, currency: config.offer.currency,
+            invoice: lastInvoice, amountMinor: config.offer.amountMinor, merchant: config.offer.merchant, currency: config.offer.currency,
           } } },
         fixtureMerchant: config.offer.merchant, fixtureCurrency: config.offer.currency,
       });

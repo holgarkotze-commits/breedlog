@@ -1,3 +1,6 @@
+// Keep the full existing identifier until provider reference limits are confirmed.
+export const BREEDLOG_INVOICE = /^BREEDLOG-[A-F0-9]{32}$/;
+
 // Private server types. Never serialize PaymentOrder/state to an HTTP response.
 export type AnnualOffer = Readonly<{
   product: "breedlog_premium_annual" | "breedlog_premium_monthly";

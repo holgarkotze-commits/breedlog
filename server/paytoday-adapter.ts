@@ -1,4 +1,4 @@
-import { PaymentRejected, PaymentUnavailable } from "./paytoday-types";
+import { BREEDLOG_INVOICE, PaymentRejected, PaymentUnavailable } from "./paytoday-types";
 import type { AnnualOffer } from "./paytoday-types";
 
 // Reused from Digital-Landing-Page/app.py, blob
@@ -45,6 +45,8 @@ export type FinalizedTransaction = {
   currency: string;
 };
 export interface PayTodayProvider {
+  // Pure local check only. Never contact the provider before reservation.
+  assertOfferSupported?(offer: AnnualOffer): void;
   create(invoice: string, offer: AnnualOffer, contact: Contact, returnUrl: string): Promise<{ url: string; token: string }>;
   // Optional server-side operations capability: recover the ORIGINAL intent by
   // invoice using an independently verified provider contract. Never create or
@@ -90,12 +92,33 @@ export class PayTodayAdapter implements PayTodayProvider {
     return access;
   }
 
-  async create(invoice: string, offer: AnnualOffer, contact: Contact, returnUrl: string) {
+  // A local round trip is necessary but cannot prove PayToday's amount units.
+  // Only an independently verified contract may supply the two mappings.
+  private checkedAmount(offer: AnnualOffer): string | number {
     if (offer.environment !== this.environment || offer.merchant !== this.credentials.handle ||
-        offer.contractVersion !== this.contract.version || !invoice.startsWith("BREEDLOG-")) throw new PaymentRejected();
+        offer.contractVersion !== this.contract.version || !Number.isSafeInteger(offer.amountMinor) ||
+        offer.amountMinor <= 0) throw new PaymentUnavailable();
+    try {
+      const amount = this.contract.amountToProvider(offer.amountMinor);
+      if ((typeof amount === "number" && Number.isFinite(amount) && amount > 0 ||
+           typeof amount === "string" && /^[0-9]+(?:[.][0-9]+)?$/.test(amount) && /[1-9]/.test(amount)) &&
+          this.contract.amountFromProvider(amount) === offer.amountMinor) return amount;
+    } catch {
+      // Never surface contract diagnostics or configuration details.
+    }
+    throw new PaymentUnavailable();
+  }
+
+  assertOfferSupported(offer: AnnualOffer): void {
+    this.checkedAmount(offer);
+  }
+
+  async create(invoice: string, offer: AnnualOffer, contact: Contact, returnUrl: string) {
+    if (!BREEDLOG_INVOICE.test(invoice)) throw new PaymentRejected();
+    const amount = this.checkedAmount(offer);
     const bearer = await this.authorize();
     const claims = await this.request("/web/create/payment/intent/", "create", {
-      handle: this.credentials.handle, amount: this.contract.amountToProvider(offer.amountMinor),
+      handle: this.credentials.handle, amount,
       invoice_number: invoice, user_first_name: contact.firstName, user_last_name: contact.lastName,
       user_email: contact.email, user_phone_number: contact.phone, return_url: returnUrl,
     }, bearer);
