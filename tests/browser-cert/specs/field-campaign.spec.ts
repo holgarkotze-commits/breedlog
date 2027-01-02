@@ -58,7 +58,24 @@ test("Free workspace displays real herd totals, current weights and usable farm 
   await page.locator("#saved-recovery-code").check();
   await page.getByTestId("button-save-recovery-code").click();
   await expect(page.getByTestId("button-trial-add-animals")).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: test.info().outputPath("welcome.png"), fullPage: true });
+  const free = page.getByRole("region", { name: "Included on Free" });
+  await expect(free).toContainText("30 active animals");
+  await expect(free).toContainText("keep its history");
+  await expect(free).toContainText("One signed-in device");
+  await expect(free).not.toContainText(/Premium|printing|exports/i);
+  await expect(page.getByText(/Printing and exporting records require Premium/)).toBeVisible();
+  await expect(page.getByTestId("button-trial-settings")).toHaveAttribute("href", "/settings");
+  for (const width of [320, 1440, 390]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.evaluate(() => document.fonts.ready);
+    await checkWidth(page);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByTestId("button-trial-add-animals")).toBeInViewport({ ratio: 1 });
+    for (const guide of ["tour", "manual"]) {
+      await expect(page.getByRole("link", { name: "Download " + guide + " (PDF)" })).toBeVisible();
+    }
+    await page.screenshot({ animations: "disabled", path: test.info().outputPath(width === 390 ? "welcome.png" : "welcome-" + width + ".png"), fullPage: true });
+  }
   await page.getByTestId("button-trial-add-animals").click();
   await expect(page.getByTestId("button-add-animal")).toBeVisible({ timeout: 15000 });
   let eweId: number | undefined;
