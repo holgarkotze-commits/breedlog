@@ -87,7 +87,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentKey, LegalDocument> = {
     key: "subscription",
     title: "Subscription Terms",
     subtitle: "Free and Premium plan rules for BreedLog.",
-    lastUpdated: "2026-11-14",
+    lastUpdated: "2027-01-02",
     sections: [
       {
         heading: "Plans and Pricing",
